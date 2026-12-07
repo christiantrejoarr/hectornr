@@ -25,9 +25,7 @@ export class HeroComponent implements OnDestroy {
 
   constructor() {
     afterNextRender(() => {
-      const media = this.video()?.nativeElement;
-      if (this.paused()) media?.pause();
-      else media?.play()?.catch(() => undefined);
+      this.syncVideo();
       document.fonts?.ready.then(() => this.measurePill());
       window.addEventListener('resize', this.onResize);
       if (!this.paused()) this.startLabels();
@@ -42,14 +40,37 @@ export class HeroComponent implements OnDestroy {
   toggleMotion(): void {
     const next = !this.paused();
     this.paused.set(next);
+    if (next) this.stopLabels();
+    else this.startLabels();
+    this.syncVideo();
+  }
+
+  /** Angular inserta el video antes de que el navegador vea el archivo.
+      Sin load() se queda en el poster y play() falla en silencio. */
+  private syncVideo(): void {
     const media = this.video()?.nativeElement;
-    if (next) {
-      media?.pause();
-      this.stopLabels();
-    } else {
-      media?.play()?.catch(() => undefined);
-      this.startLabels();
+    if (!media) return;
+    media.muted = true;
+    media.defaultMuted = true;
+    media.playsInline = true;
+
+    if (this.paused()) {
+      media.pause();
+      return;
     }
+
+    const start = () => {
+      if (this.paused()) return;
+      media.play()?.catch(() => undefined);
+    };
+
+    if (media.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
+      start();
+      return;
+    }
+
+    media.addEventListener('canplay', start, { once: true });
+    media.load();
   }
 
   private startLabels(): void {
