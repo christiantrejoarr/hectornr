@@ -1,0 +1,8 @@
+<a
+  [class]="classes()"
+  [href]="href()"
+  [attr.target]="external() ? '_blank' : null"
+  [attr.rel]="external() ? 'noopener' : null"
+  [attr.aria-disabled]="disabled() ? 'true' : null">
+  <ng-content />
+</a>

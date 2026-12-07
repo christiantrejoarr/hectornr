@@ -1,0 +1,8 @@
+<!-- MARCADOR DE POSICIÓN. Sustituir por el logo oficial autorizado. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 56" role="img" aria-label="Immunotec">
+  <g fill="none" stroke="#f3f5f7" stroke-width="3">
+    <path d="M24 8 40 17v18L24 44 8 35V17z"/>
+    <circle cx="24" cy="26" r="5"/>
+  </g>
+  <text x="52" y="36" fill="#f3f5f7" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="23" font-weight="600" letter-spacing="1.4">IMMUNOTEC</text>
+</svg>

@@ -1,0 +1,165 @@
+/* =========================================================================
+   reporte.css — solo para reporte.html
+
+   Usa los tokens y las utilidades de site.css (paleta, tipografía, .btn,
+   .display, .grad). Aquí van únicamente las piezas propias del reporte.
+   ========================================================================= */
+
+@layer components {
+
+  .reporte-body {
+    background:
+      radial-gradient(70% 45% at 50% 0%, color-mix(in srgb, var(--azul) 16%, transparent), transparent 65%),
+      var(--fondo);
+    min-block-size: 100svh;
+  }
+
+  /* ---- La espera (análisis fingido) ---- */
+  .rep-esperando { overflow: hidden; }
+  .rep-espera {
+    position: fixed; inset: 0; z-index: 300;
+    display: grid; place-items: center; padding: var(--shell-pad);
+    background: var(--fondo);
+    transition: opacity .45s;
+  }
+  .rep-espera.se-va { opacity: 0; pointer-events: none; }
+  .rep-espera[hidden] { display: none; }
+  .rep-espera__caja { display: grid; justify-items: center; gap: 1rem; text-align: center; max-inline-size: 28rem; }
+  .rep-espera__spin {
+    inline-size: 3.25rem; block-size: 3.25rem; border-radius: 50%;
+    border: 2px solid color-mix(in srgb, var(--blanco) 14%, transparent);
+    border-block-start-color: var(--azul);
+    animation: rep-gira 1s linear infinite;
+  }
+  @keyframes rep-gira { to { rotate: 360deg; } }
+  @media (prefers-reduced-motion: reduce) { .rep-espera__spin { animation-duration: 3s; } }
+  .rep-espera__titulo {
+    font-family: var(--display); font-weight: 200; text-transform: uppercase;
+    font-size: clamp(1.125rem, 3vw, 1.5rem); letter-spacing: .04em; color: var(--blanco);
+  }
+  .rep-espera__paso { font-size: .9375rem; color: var(--azul); min-block-size: 1.5em; }
+  .rep-espera__barra {
+    inline-size: min(20rem, 70vw); block-size: 3px; border-radius: 999px;
+    background: var(--linea); overflow: hidden;
+  }
+  .rep-espera__barra i {
+    display: block; block-size: 100%; inline-size: 0;
+    background: linear-gradient(90deg var(--in-oklab), var(--azul), var(--azul-claro));
+    transition: inline-size .5s cubic-bezier(.22,1,.36,1);
+  }
+  .rep-espera__nota { font-size: .75rem; color: var(--texto-tenue); }
+
+  /* ---- Cabecera ---- */
+  .rep-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 1.5rem;
+    flex-wrap: wrap;
+    max-inline-size: 68rem; margin-inline: auto;
+    padding: 1.25rem var(--shell-pad);
+  }
+
+  .rep-shell {
+    max-inline-size: 68rem; margin-inline: auto;
+    padding: clamp(1.5rem, 4vw, 3rem) var(--shell-pad) clamp(4rem, 8vw, 6rem);
+    display: grid; gap: clamp(1rem, 2vw, 1.5rem);
+  }
+
+  .rep-eyebrow {
+    justify-self: start;
+    padding: .4rem .9rem; border-radius: var(--pill);
+    border: 1px solid var(--blanco);
+    font-size: .625rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--blanco);
+  }
+  .rep-titulo { margin-block-start: .5rem; }
+  .rep-titulo .grad { display: block; }
+  .rep-sub { color: var(--texto-suave); max-inline-size: 52ch; margin-block-end: 1rem; }
+
+  /* ---- Tarjetas ---- */
+  .rep-card {
+    background: var(--fondo-alt);
+    border: 1px solid var(--linea);
+    border-radius: var(--radio-lg);
+    padding: clamp(1.25rem, 3vw, 2rem);
+  }
+  .rep-h2 {
+    display: flex; align-items: center; gap: .6rem;
+    font-size: 1.0625rem; font-weight: 700; color: var(--blanco);
+    margin-block-end: .85rem;
+  }
+  .rep-icono {
+    display: grid; place-content: center; flex: none;
+    inline-size: 1.5rem; block-size: 1.5rem; border-radius: 50%;
+    font-size: .75rem; font-weight: 700;
+    background: color-mix(in srgb, var(--azul) 20%, transparent); color: var(--azul);
+  }
+  .rep-card--stop .rep-icono { background: color-mix(in srgb, var(--alerta) 20%, transparent); color: var(--alerta); }
+  .rep-texto { color: var(--texto-suave); line-height: 1.6; text-wrap: pretty; }
+  .rep-texto b { color: var(--blanco); font-weight: 700; }
+
+  .rep-lista { display: grid; gap: .7rem; }
+  .rep-lista li {
+    display: flex; gap: .7rem; color: var(--texto-suave); font-size: .9375rem;
+    line-height: 1.5; text-wrap: pretty;
+  }
+  .rep-lista li::before { content: "—"; color: var(--azul); flex: none; }
+  .rep-mas { margin-block-start: 1rem; font-size: .75rem; color: var(--texto-tenue); }
+
+  /* ---- Ficha del perfil + marcador ---- */
+  .rep-ficha { display: grid; gap: clamp(1.5rem, 4vw, 2.5rem); }
+  @media (width >= 48rem) {
+    .rep-ficha { grid-template-columns: minmax(0, 1fr) 15rem; align-items: center; }
+  }
+  .rep-ficha__perfil { display: flex; gap: 1.25rem; align-items: start; }
+  .rep-ava {
+    inline-size: 4.5rem; block-size: 4.5rem; border-radius: 50%; flex: none;
+    background: var(--tinta-800); border: 2px solid var(--azul);
+  }
+  .rep-handle { font-size: 1.125rem; font-weight: 700; color: var(--blanco); }
+  .rep-red { font-size: .6875rem; letter-spacing: .14em; text-transform: uppercase; color: var(--azul); margin-block-end: .6rem; }
+  .rep-stats { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; font-size: .8125rem; color: var(--texto-tenue); }
+  .rep-stats b { font-family: var(--sello); font-size: 1.125rem; color: var(--blanco); margin-inline-end: .2rem; }
+  .rep-bio { margin-block-start: .75rem; font-size: .875rem; color: var(--texto-suave); max-inline-size: 46ch; }
+
+  /* Sin redes no hay usuario ni estadísticas que enseñar: se queda el
+     marcador solo, centrado. */
+  .es-marca .rep-ficha__perfil,
+  .es-marca .rep-stats,
+  .es-marca .rep-bio { display: none; }
+  .es-marca .rep-ficha { grid-template-columns: 1fr; justify-items: center; }
+
+  .rep-score { display: grid; justify-items: center; gap: .6rem; text-align: center; }
+  .rep-gauge { position: relative; inline-size: 12.5rem; }
+  .rep-gauge svg { inline-size: 100%; block-size: auto; }
+  .rep-gauge__num {
+    position: absolute; inset-block-end: 0; inset-inline: 0;
+    display: flex; align-items: baseline; justify-content: center; gap: .15rem;
+  }
+  .rep-gauge__num b { font-family: var(--sello); font-size: 3rem; line-height: 1; color: var(--blanco); }
+  .rep-gauge__num span { font-size: .875rem; color: var(--texto-tenue); }
+  .rep-score__txt { font-size: .875rem; color: var(--texto-suave); max-inline-size: 24ch; }
+  .rep-score__txt b { color: var(--blanco); }
+
+  .rep-dos { display: grid; gap: clamp(1rem, 2vw, 1.5rem); }
+  @media (width >= 52rem) { .rep-dos { grid-template-columns: 1fr 1fr; } }
+
+  /* ---- Cierre ---- */
+  .rep-cierre {
+    display: grid; justify-items: center; gap: 1rem; text-align: center;
+    padding: clamp(2rem, 5vw, 3.5rem) clamp(1.25rem, 4vw, 3rem);
+    border-radius: var(--radio-lg);
+    background:
+      radial-gradient(80% 120% at 50% 0%, color-mix(in srgb, var(--azul) 26%, transparent), transparent 70%),
+      var(--fondo-alt);
+    border: 1px solid color-mix(in srgb, var(--azul) 35%, var(--linea));
+    margin-block-start: 1rem;
+  }
+  .rep-cierre__tag { font-size: .625rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--azul); }
+  .rep-cierre .rep-texto { max-inline-size: 52ch; }
+  .rep-nota { font-size: .75rem; color: var(--texto-tenue); }
+
+  .rep-legal {
+    font-size: .75rem; color: var(--texto-tenue); max-inline-size: 70ch;
+    margin-block-start: 1rem; line-height: 1.6;
+  }
+  .rep-legal b { color: var(--texto-suave); }
+}

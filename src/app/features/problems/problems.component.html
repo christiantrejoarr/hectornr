@@ -1,0 +1,27 @@
+<section class="section signals" aria-labelledby="signals-title">
+  <div class="signals__fondo" aria-hidden="true">
+    <img src="assets/img/signals-bg.jpg" alt="" width="1600" height="900" loading="lazy" decoding="async">
+  </div>
+
+  <div class="shell signals__grid">
+    <div class="signals__intro">
+      <p class="eyebrow">¿Te suena familiar?</p>
+      <h2 class="display display--lg" id="signals-title">Tu contenido se mueve.<br><span class="grad">Tu cuenta bancaria, no.</span></h2>
+      <div class="signals__despues">
+        <p class="lead">El problema casi nunca es cuánto haces, sino <b>desde dónde</b> lo haces.</p>
+        <div class="btn-row">
+          <a class="btn btn--azul" href="#radar">Ver dónde se rompe mi marca <span class="arrow" aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </div>
+
+    <ul class="senales">
+      @for (item of problems; track item.tag) {
+        <app-card [tone]="item.tone" [index]="item.index">
+          <p class="senal__tag">{{ item.tag }}</p>
+          <p class="senal__txt" [innerHTML]="item.html"></p>
+        </app-card>
+      }
+    </ul>
+  </div>
+</section>

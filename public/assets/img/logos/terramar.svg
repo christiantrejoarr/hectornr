@@ -1,0 +1,8 @@
+<!-- MARCADOR DE POSICIÓN. Sustituir por el logo oficial autorizado. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 56" role="img" aria-label="Terramar">
+  <g fill="none" stroke="#f3f5f7" stroke-width="3">
+    <circle cx="24" cy="26" r="16"/>
+    <path d="M8 22h32M9 31h30"/>
+  </g>
+  <text x="52" y="36" fill="#f3f5f7" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="23" font-weight="600" letter-spacing="1.4">TERRAMAR</text>
+</svg>

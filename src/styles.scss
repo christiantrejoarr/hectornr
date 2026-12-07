@@ -1,0 +1,71 @@
+/* Alias semánticos sobre los tokens extraídos de hectornr.com (site.css). */
+:root {
+  --color-bg-primary: var(--fondo, #111111);
+  --color-bg-alt: var(--fondo-alt, #161616);
+  --color-surface: var(--superficie, #1d1d1d);
+  --color-accent: var(--acento, #21b7e8);
+  --color-accent-soft: var(--azul-claro, #7fe3ff);
+  --color-accent-mint: var(--azul-menta, #63f5d0);
+  --color-text-main: var(--texto, #f3f5f7);
+  --color-text-muted: var(--texto-suave, #9c9c9c);
+  --color-text-faint: var(--texto-tenue, #6a6a6a);
+  --color-line: var(--linea, #2a2a2a);
+  --color-white: var(--blanco, #ffffff);
+  --color-black: var(--negro, #111111);
+  --color-whatsapp: #25d366;
+  interpolate-size: allow-keywords;
+}
+
+/* Variante pedida para CTAs de WhatsApp. Los botones del sitio original
+   usan .btn--azul; esta clase queda disponible sin cambiar esa fidelidad. */
+.btn--whatsapp {
+  background: var(--color-whatsapp);
+  color: var(--negro);
+  font-weight: 700;
+  border-color: transparent;
+}
+.btn--whatsapp:hover {
+  translate: 0 -2px;
+  box-shadow: 0 .75rem 2rem color-mix(in srgb, var(--color-whatsapp) 40%, transparent);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  translate: none;
+  box-shadow: none;
+}
+
+/* Entrada del hero, además del barrido de marca que ya trae el titular. */
+@keyframes hero-in {
+  from { opacity: 0; translate: 0 14px; }
+  to { opacity: 1; translate: none; }
+}
+.hero__texto { animation: hero-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* El reporte se muestra dentro del panel, sin cambiar de página. */
+.radar__panel.is-resultado { overflow: visible; }
+.radar__panel.is-resultado .rfondo { display: none; }
+.rep-embed {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 1rem;
+}
+.rep-embed .rep-shell {
+  max-inline-size: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Acordeón: el + ya rota en site.css; aquí se abre el cuerpo con altura. */
+.faq__item::details-content {
+  height: 0;
+  overflow: clip;
+  transition: height 0.35s ease, content-visibility 0.35s ease allow-discrete;
+}
+.faq__item[open]::details-content { height: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero__texto { animation: none; }
+  .faq__item::details-content { transition: none; }
+}

@@ -1,0 +1,16 @@
+<section class="section faq" id="faq" aria-labelledby="faq-title">
+  <div class="shell shell--narrow">
+    <div class="reveal" style="margin-block-end:2.5rem">
+      <p class="eyebrow">Antes de que preguntes</p>
+      <h2 class="display display--md" id="faq-title">Lo que probablemente<br>estás pensando</h2>
+    </div>
+    <div class="reveal" data-delay="1">
+      @for (item of faqs; track item.question; let first = $first) {
+        <details class="faq__item" name="faq" [attr.open]="first ? '' : null">
+          <summary>{{ item.question }}<span class="faq__plus" aria-hidden="true">+</span></summary>
+          <div class="faq__a"><p>{{ item.answer }}</p></div>
+        </details>
+      }
+    </div>
+  </div>
+</section>

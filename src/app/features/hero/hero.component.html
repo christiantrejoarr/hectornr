@@ -1,0 +1,48 @@
+<section class="hero" [class.hero--quieto]="paused()">
+  <div class="hero__media" aria-hidden="true">
+    <video #heroVideo autoplay muted loop playsinline preload="metadata" poster="assets/img/hero-poster.jpg">
+      <source src="assets/video/hero.mp4" type="video/mp4">
+      <source src="assets/video/hero.webm" type="video/webm">
+    </video>
+  </div>
+
+  <div class="shell shell--wide hero__inner">
+    <div class="hero__texto">
+      <p class="hero__pill" #pillBox>
+        <span #pill class="hero__pill-txt" [class.se-va]="leaving()">{{ label() }}</span>
+      </p>
+      <h1 class="display hero__title hero__title--pregunta">
+        <span class="hero__title-a">Si publicas todos los días…</span>
+        <span class="hero__title-b grad">¿Por qué todavía no llegan clientes?</span>
+      </h1>
+      <p class="hero__sub">Descubre por qué tu marca no está convirtiendo y qué debes cambiar para atraer clientes que sí compran.</p>
+      <div class="hero__ctas">
+        <app-button variant="azul" size="lg" [href]="salesHref" [external]="true">
+          Descubre qué frena tus ventas <span class="arrow" aria-hidden="true">→</span>
+        </app-button>
+        <app-button variant="linea" size="sm" href="#radar">
+          Analiza tu marca <b>GRATIS</b>
+        </app-button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero__marcas">
+    <p class="hero__marcas-lbl">Ha formado equipos de</p>
+    <div class="marquee">
+      @for (copy of [false, true]; track copy) {
+        <ul class="marquee__pista" [attr.aria-hidden]="copy ? true : null">
+          @for (logo of logos; track logo.src) {
+            <li>
+              <img [src]="logo.src" [alt]="copy ? '' : logo.alt" width="260" height="56" decoding="async">
+            </li>
+          }
+        </ul>
+      }
+    </div>
+    <button type="button" class="hero__pausa" [attr.aria-pressed]="paused()" (click)="toggleMotion()">
+      <span class="hero__pausa-icono" aria-hidden="true"></span>
+      <span class="hero__pausa-txt">{{ paused() ? 'Reanudar movimiento' : 'Pausar movimiento' }}</span>
+    </button>
+  </div>
+</section>

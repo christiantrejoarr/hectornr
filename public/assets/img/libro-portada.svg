@@ -1,0 +1,19 @@
+<!-- Portada de ejemplo. Sustituir por la portada real del libro. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 588" role="img" aria-label="Portada de ejemplo del libro Emprendimiento Efectivo">
+  <defs>
+    <linearGradient id="gl" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3a3a3a"/><stop offset=".7" stop-color="#111"/>
+    </linearGradient>
+    <linearGradient id="al" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#21b7e8"/><stop offset="1" stop-color="#63f5d0"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="588" fill="url(#gl)"/>
+  <path d="M0 400 L110 250 L170 330 L250 210 L400 400 L400 588 L0 588Z" fill="url(#al)" opacity=".14"/>
+  <path d="M0 430 L110 280 L170 360 L250 240 L400 430" fill="none" stroke="url(#al)" stroke-width="4" stroke-linejoin="round"/>
+  <text x="44" y="82" fill="#21b7e8" font-family="Helvetica Neue,Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="5">BEST SELLER</text>
+  <text x="44" y="172" fill="#f3f5f7" font-family="Helvetica Neue,Arial,sans-serif" font-size="33" font-weight="200" letter-spacing=".5">EMPRENDIMIENTO</text>
+  <text x="44" y="224" fill="#f3f5f7" font-family="Helvetica Neue,Arial,sans-serif" font-size="46" font-weight="700" letter-spacing=".5">EFECTIVO</text>
+  <path d="M44 292h90" stroke="#21b7e8" stroke-width="3"/>
+  <text x="44" y="548" fill="#9c9c9c" font-family="Helvetica Neue,Arial,sans-serif" font-size="14" font-weight="600" letter-spacing="3.5">HÉCTOR NAVARRO RICO</text>
+</svg>

@@ -1,0 +1,37 @@
+<header class="site-header" id="top" [class.is-stuck]="stuck()">
+  <nav class="nav" aria-label="Principal">
+    <a href="#top" class="brand" aria-label="Héctor Navarro Rico — inicio">
+      <img src="assets/img/logo-hnr.png?v=26" alt="" width="339" height="135" class="brand__mark">
+      <span class="brand__text">
+        <strong>Héctor Navarro Rico</strong>
+        <small>Marca · Estrategia · Ventas · Energía</small>
+      </span>
+    </a>
+
+    <div class="nav__pills">
+      <a href="#radar" class="is-accent">Analiza tu perfil</a>
+      <a href="#metodo">Método</a>
+      <a href="#programas">Programas</a>
+      <a href="#blog">Contenido</a>
+    </div>
+
+    <button type="button" class="nav__toggle" aria-label="Abrir menú" aria-haspopup="dialog" (click)="openMenu()">
+      <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
+    </button>
+  </nav>
+</header>
+
+<dialog class="drawer" #menu aria-label="Menú de navegación" (click)="onBackdrop($event)">
+  <div class="drawer__head">
+    <img src="assets/img/logo-hnr.png?v=26" alt="" width="339" height="135" class="brand__mark">
+    <button type="button" class="drawer__close" aria-label="Cerrar menú" (click)="closeMenu()">&times;</button>
+  </div>
+  <ul class="drawer__links">
+    @for (link of links; track link.href) {
+      <li><a [href]="link.href" (click)="closeMenu()">{{ link.label }}</a></li>
+    }
+  </ul>
+  <app-button variant="azul" [block]="true" [href]="talkHref" [external]="true">
+    Hablar con Héctor <span class="arrow" aria-hidden="true">→</span>
+  </app-button>
+</dialog>

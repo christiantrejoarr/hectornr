@@ -1,0 +1,49 @@
+@if (promoVisible()) {
+  <aside class="promo" [class.is-in]="promoIn()" [class.vibra]="promoShake()" aria-label="Próximo entrenamiento">
+    <button type="button" class="promo__close" aria-label="Cerrar aviso" (click)="closePromo()">&times;</button>
+    <div class="promo__top">
+      <span class="promo__kicker">Taller en vivo</span>
+      <p class="promo__title">Tu marca <b>de invisible a inevitable</b></p>
+      <p class="promo__sub">Cómo ordenar tu mensaje y tu oferta en 90 minutos</p>
+      <span class="promo__when">Próxima fecha por confirmar</span>
+    </div>
+    <a class="btn btn--azul btn--block promo__cta" [href]="promoHref" target="_blank" rel="noopener">
+      Apartar mi lugar <span class="arrow" aria-hidden="true">→</span>
+    </a>
+  </aside>
+}
+
+<a class="wa-float" [href]="floatHref" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp">
+  <app-icon name="whatsapp" [size]="26" />
+</a>
+
+<dialog class="regalo" #regalo aria-labelledby="regalo-title" (click)="onGiftBackdrop($event)">
+  <button type="button" class="regalo__cerrar" aria-label="Cerrar" (click)="closeGift()">&times;</button>
+
+  @if (!giftSent()) {
+    <div>
+      <p class="eyebrow">Antes de irte</p>
+      <h2 class="display display--md" id="regalo-title">Llévate el <span class="grad">mapa de marca</span></h2>
+      <p class="regalo__txt">Las cinco preguntas con las que Héctor detecta, en diez minutos, por qué una marca no vende. Te lo mando y ya está.</p>
+      <form class="regalo__form" novalidate (submit)="submitGift($event)">
+        <label class="solo-lectores" for="regalo-mail">Tu correo</label>
+        <input id="regalo-mail" name="email" type="email" class="field__input" placeholder="tucorreo&#64;ejemplo.com"
+               autocomplete="email" spellcheck="false" required [attr.aria-invalid]="giftError()">
+        @if (giftError()) {
+          <p class="field__error">Escribe un correo válido para poder mandártelo.</p>
+        }
+        <button type="submit" class="btn btn--azul btn--block">Quiero el mapa <span class="arrow" aria-hidden="true">→</span></button>
+      </form>
+      <p class="regalo__nota">Sin spam. Un correo, el material, y ya.</p>
+    </div>
+  } @else {
+    <div>
+      <p class="eyebrow">Hecho</p>
+      <h2 class="display display--md">Va para <span class="grad">allá</span></h2>
+      <p class="regalo__txt">Te lo mando ahora mismo. Si quieres adelantarte, escríbeme por WhatsApp y lo vemos en directo.</p>
+      <a class="btn btn--azul btn--block" [href]="giftWhatsapp()" target="_blank" rel="noopener">
+        Hablar con Héctor <span class="arrow" aria-hidden="true">→</span>
+      </a>
+    </div>
+  }
+</dialog>

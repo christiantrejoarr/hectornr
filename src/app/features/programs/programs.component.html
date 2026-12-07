@@ -1,0 +1,49 @@
+<section class="section programas" id="programas" aria-labelledby="programas-title">
+  <div class="shell">
+    <div class="blog__head reveal">
+      <div>
+        <p class="eyebrow">Programas</p>
+        <h2 class="display display--md" id="programas-title">Tu camino,<br>paso a paso</h2>
+      </div>
+      <p class="lead">Cinco niveles. Cada uno resuelve un problema específico y te deja listo para el siguiente — no tienes que saltarte pasos ni adivinar cuál te toca.</p>
+    </div>
+
+    <ol class="escalera">
+      @for (nivel of programs; track nivel.code) {
+        <li
+          class="nivel reveal"
+          [class.nivel--gratis]="nivel.variant === 'gratis'"
+          [class.nivel--destacado]="nivel.variant === 'destacado'"
+          [class.nivel--aplicacion]="nivel.variant === 'aplicacion'"
+          [class.nivel--cerrado]="nivel.variant === 'cerrado'"
+          [attr.data-delay]="nivel.delay"
+          [style.--paso]="nivel.step">
+          <span class="nivel__n" aria-hidden="true">{{ nivel.code }}</span>
+          <div class="nivel__cuerpo">
+            <p class="nivel__sub">{{ nivel.phase }}</p>
+            <h3 class="nivel__nombre">{{ nivel.name }}</h3>
+            <p class="nivel__desc">{{ nivel.description }}</p>
+            <p class="nivel__nota">{{ nivel.note }}</p>
+          </div>
+          <div class="nivel__pie">
+            @if (nivel.priceUsd) {
+              <span class="nivel__precio">{{ nivel.priceUsd }}</span>
+              <span class="nivel__precio2">{{ nivel.priceMxn }}</span>
+            } @else if (nivel.badge) {
+              <span class="nivel__insignia">{{ nivel.badge }}</span>
+            } @else {
+              <span class="nivel__precio">{{ nivel.priceLabel }}</span>
+            }
+            @if (nivel.cta && nivel.href) {
+              <a class="nivel__cta" [href]="nivel.href" [attr.target]="nivel.external ? '_blank' : null" [attr.rel]="nivel.external ? 'noopener' : null">
+                {{ nivel.cta }} <span class="arrow" aria-hidden="true">→</span>
+              </a>
+            }
+          </div>
+        </li>
+      }
+    </ol>
+
+    <p class="escalera__pie">Los precios son de referencia y se confirman en la llamada. Legado y Golden Group no tienen compra directa.</p>
+  </div>
+</section>

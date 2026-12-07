@@ -1,0 +1,272 @@
+<section class="radar" id="radar" aria-labelledby="radar-title">
+  <div class="shell">
+    <div class="radar__head reveal">
+      <div>
+        <p class="eyebrow">Herramienta gratuita</p>
+        <h2 class="display display--md radar__title" id="radar-title">Radar de Marca</h2>
+      </div>
+      <p class="radar__lead">En menos de 1 minuto te decimos, sin adornos, <b>qué está frenando tus ventas</b>. El mismo método que Héctor usa en mentoría.</p>
+    </div>
+
+    <div class="radar__panel reveal" [class.is-resultado]="radar.status() === 'done'" data-delay="1">
+      <div class="rfondo" aria-hidden="true">
+        <div class="rfondo__fila">
+          @for (copy of [0, 1]; track copy) {
+            <ul class="rfondo__pista">
+              <li><span></span><b>&#64;marca.consciente</b><i>18.4 mil seguidores</i><em>↗ 312 mil vistas (30d)</em></li>
+              <li><span></span><b>&#64;coach.enfoque</b><i>7.900 seguidores</i><em>↗ 96 mil vistas (30d)</em></li>
+              <li><span></span><b>&#64;mentor.ventas.mx</b><i>42.100 seguidores</i><em>↗ 1.2 M vistas (30d)</em></li>
+              <li><span></span><b>&#64;negocio.simple</b><i>3.400 seguidores</i><em>↗ 51 mil vistas (30d)</em></li>
+              <li><span></span><b>&#64;lidera.hoy</b><i>128 mil seguidores</i><em>↗ 2.8 M vistas (30d)</em></li>
+            </ul>
+          }
+        </div>
+        <div class="rfondo__fila rfondo__fila--vuelta">
+          @for (copy of [0, 1]; track copy) {
+            <ul class="rfondo__pista">
+              <li><span></span><b>&#64;consultor.claro</b><i>9.100 seguidores</i><em>↗ 143 mil vistas (30d)</em></li>
+              <li><span></span><b>&#64;escuela.marca</b><i>61 mil seguidores</i><em>↗ 890 mil vistas (30d)</em></li>
+              <li><span></span><b>&#64;voz.propia</b><i>24.700 seguidores</i><em>↗ 402 mil vistas (30d)</em></li>
+              <li><span></span><b>&#64;sin.ruido</b><i>5.600 seguidores</i><em>↗ 74 mil vistas (30d)</em></li>
+              <li><span></span><b>&#64;vende.mejor</b><i>212 mil seguidores</i><em>↗ 4.1 M vistas (30d)</em></li>
+            </ul>
+          }
+        </div>
+      </div>
+
+      <div class="rdemo">
+        @if (radar.status() === 'idle' && screen() === 'choose') {
+          <div class="rdemo__elige">
+            <p class="rdemo__pregunta">¿Qué perfil quieres analizar?</p>
+            <div class="rdemo__redes">
+              <button type="button" class="rdemo__red" (click)="pick('instagram')">
+                <span class="rdemo__icono" aria-hidden="true"><app-icon name="instagram" /></span>
+                Instagram
+              </button>
+              <button type="button" class="rdemo__red" (click)="pick('linkedin')">
+                <span class="rdemo__icono" aria-hidden="true"><app-icon name="linkedin" /></span>
+                LinkedIn
+              </button>
+              <button type="button" class="rdemo__red" (click)="pick('facebook')">
+                <span class="rdemo__icono" aria-hidden="true"><app-icon name="facebook" /></span>
+                Facebook
+              </button>
+            </div>
+            <button type="button" class="rdemo__marca" (click)="pick('marca')">
+              <b>Analizar mi marca</b>
+              <small>Sin redes. Te preguntamos por tu negocio.</small>
+              <span class="arrow" aria-hidden="true">→</span>
+            </button>
+          </div>
+        }
+
+        @if (radar.status() === 'idle' && screen() === 'profile') {
+          <div class="rdemo__perfil">
+            <button type="button" class="rdemo__volver" (click)="back()">← Cambiar</button>
+
+            @if (network() === 'instagram') {
+              <form class="pcard pcard--ig" [class.con-usuario]="hasHandle()" novalidate (submit)="submitProfile($event)">
+                <div class="pcard__head">
+                  <span class="pcard__ava" aria-hidden="true"></span>
+                  <div class="pcard__id">
+                    <div class="pcard__campo">
+                      <input type="text" class="pcard__input" aria-label="Tu usuario de Instagram"
+                             placeholder="pon tu usuario aquí" autocomplete="off" autocapitalize="none" spellcheck="false"
+                             [value]="handle()" (input)="onHandle($event)" [attr.aria-invalid]="error()">
+                      <span class="pcard__pista" aria-hidden="true">escríbelo aquí</span>
+                    </div>
+                    <ul class="pcard__stats" aria-hidden="true">
+                      <li><b>17</b> publicaciones</li>
+                      <li><b>13 mil</b> seguidores</li>
+                      <li><b>355</b> seguidos</li>
+                    </ul>
+                    <p class="pcard__lineas" aria-hidden="true"><i style="--w:46%"></i><i style="--w:72%"></i></p>
+                  </div>
+                </div>
+                <div class="pcard__acciones" aria-hidden="true"><span class="es-azul">Seguir</span><span>Mensaje</span></div>
+                <ul class="pcard__destacadas" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ul>
+                <div class="pcard__tabs" aria-hidden="true"><span></span><span></span></div>
+                <div class="pcard__grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                @if (error()) { <p class="field__error">Escribe tu usuario para poder analizarlo.</p> }
+                <button type="submit" class="btn btn--azul btn--block" [disabled]="!hasHandle()">Analizar mi perfil <span class="arrow" aria-hidden="true">→</span></button>
+              </form>
+            }
+
+            @if (network() === 'linkedin') {
+              <form class="pcard pcard--li" [class.con-usuario]="hasHandle()" novalidate (submit)="submitProfile($event)">
+                <div class="pcard__portada" aria-hidden="true"></div>
+                <div class="pcard__head pcard__head--li">
+                  <span class="pcard__ava" aria-hidden="true"></span>
+                  <div class="pcard__id">
+                    <div class="pcard__campo">
+                      <input type="text" class="pcard__input" aria-label="Tu usuario de LinkedIn"
+                             placeholder="pon tu usuario aquí" autocomplete="off" autocapitalize="none" spellcheck="false"
+                             [value]="handle()" (input)="onHandle($event)" [attr.aria-invalid]="error()">
+                      <span class="pcard__pista" aria-hidden="true">escríbelo aquí</span>
+                    </div>
+                    <p class="pcard__lineas" aria-hidden="true"><i style="--w:64%"></i><i style="--w:38%"></i></p>
+                  </div>
+                </div>
+                <div class="pcard__acciones" aria-hidden="true"><span class="es-azul">Conectar</span><span>Mensaje</span></div>
+                <div class="pcard__bloque" aria-hidden="true"><b>Acerca de</b><i style="--w:92%"></i><i style="--w:78%"></i></div>
+                <div class="pcard__bloque" aria-hidden="true"><b>Experiencia</b>
+                  <div class="pcard__fila"><span></span><i style="--w:66%"></i></div>
+                  <div class="pcard__fila"><span></span><i style="--w:52%"></i></div>
+                </div>
+                @if (error()) { <p class="field__error">Escribe tu usuario para poder analizarlo.</p> }
+                <button type="submit" class="btn btn--azul btn--block" [disabled]="!hasHandle()">Analizar mi perfil <span class="arrow" aria-hidden="true">→</span></button>
+              </form>
+            }
+
+            @if (network() === 'facebook') {
+              <form class="pcard pcard--fb" [class.con-usuario]="hasHandle()" novalidate (submit)="submitProfile($event)">
+                <div class="pcard__portada pcard__portada--fb" aria-hidden="true"></div>
+                <div class="pcard__head pcard__head--fb">
+                  <span class="pcard__ava" aria-hidden="true"></span>
+                  <div class="pcard__id">
+                    <div class="pcard__campo">
+                      <input type="text" class="pcard__input" aria-label="Tu usuario de Facebook"
+                             placeholder="pon tu usuario aquí" autocomplete="off" autocapitalize="none" spellcheck="false"
+                             [value]="handle()" (input)="onHandle($event)" [attr.aria-invalid]="error()">
+                      <span class="pcard__pista" aria-hidden="true">escríbelo aquí</span>
+                    </div>
+                    <p class="pcard__lineas" aria-hidden="true"><i style="--w:52%"></i></p>
+                  </div>
+                </div>
+                <div class="pcard__acciones" aria-hidden="true"><span class="es-azul">Seguir</span><span>Mensaje</span></div>
+                <div class="pcard__tabs pcard__tabs--fb" aria-hidden="true"><span>Publicaciones</span><span>Información</span><span>Fotos</span></div>
+                <div class="pcard__bloque" aria-hidden="true"><i style="--w:94%"></i><i style="--w:70%"></i></div>
+                <div class="pcard__grid pcard__grid--fb" aria-hidden="true"><i></i><i></i></div>
+                @if (error()) { <p class="field__error">Escribe tu usuario para poder analizarlo.</p> }
+                <button type="submit" class="btn btn--azul btn--block" [disabled]="!hasHandle()">Analizar mi perfil <span class="arrow" aria-hidden="true">→</span></button>
+              </form>
+            }
+
+            @if (network() === 'marca') {
+              <form class="pcard pcard--marca" novalidate (submit)="submitBrand($event)">
+                <p class="pcard__titulo">Cuéntame de tu marca</p>
+                <fieldset class="pregunta">
+                  <legend>¿A qué te dedicas?</legend>
+                  <div class="opciones">
+                    <label><input type="radio" name="oficio" value="coach" checked><span>Coach o mentor</span></label>
+                    <label><input type="radio" name="oficio" value="consultor"><span>Consultor</span></label>
+                    <label><input type="radio" name="oficio" value="servicio"><span>Servicio profesional</span></label>
+                    <label><input type="radio" name="oficio" value="otro"><span>Otro</span></label>
+                  </div>
+                </fieldset>
+                <fieldset class="pregunta">
+                  <legend>¿De dónde salen tus clientes hoy?</legend>
+                  <div class="opciones">
+                    <label><input type="radio" name="origen" value="recomendacion" checked><span>Recomendación</span></label>
+                    <label><input type="radio" name="origen" value="redes"><span>Redes sociales</span></label>
+                    <label><input type="radio" name="origen" value="publicidad"><span>Publicidad pagada</span></label>
+                    <label><input type="radio" name="origen" value="ninguno"><span>No lo tengo claro</span></label>
+                  </div>
+                </fieldset>
+                <fieldset class="pregunta">
+                  <legend>¿Qué sientes que te frena más?</legend>
+                  <div class="opciones">
+                    <label><input type="radio" name="freno" value="mensaje" checked><span>Explicar lo que hago</span></label>
+                    <label><input type="radio" name="freno" value="autoridad"><span>Que me tomen en serio</span></label>
+                    <label><input type="radio" name="freno" value="oferta"><span>Poner precio</span></label>
+                    <label><input type="radio" name="freno" value="cierre"><span>Cerrar la venta</span></label>
+                  </div>
+                </fieldset>
+                <button type="submit" class="btn btn--azul btn--block">Analizar mi marca <span class="arrow" aria-hidden="true">→</span></button>
+              </form>
+            }
+          </div>
+        }
+
+        @if (radar.status() === 'loading' || radar.status() === 'analyzing') {
+          <div class="rdemo__carga">
+            <div class="rdemo__spin" aria-hidden="true"></div>
+            <p class="rdemo__quien">{{ who() }}</p>
+            <p class="rdemo__paso" aria-live="polite">{{ radar.stepLabel() }}</p>
+            <div class="rdemo__barra" aria-hidden="true"><i [style.inline-size.%]="radar.progress()"></i></div>
+            <p class="rdemo__nota">Lectura estratégica simulada. No pedimos tu contraseña ni publicamos nada.</p>
+          </div>
+        }
+
+        @if (radar.status() === 'done' && radar.result(); as report) {
+          <div class="rep-embed" tabindex="-1">
+            <div class="rep-shell">
+              <p class="rep-eyebrow">Vista previa · lectura simulada</p>
+              <h3 class="display display--md rep-titulo">Reporte de <span class="grad">{{ report.handle }}</span></h3>
+              <p class="rep-sub">Esto es un adelanto. El reporte completo te lo entrega Héctor por WhatsApp, sin costo.</p>
+
+              <section class="rep-card rep-ficha" aria-label="Resumen del perfil">
+                <div class="rep-ficha__perfil">
+                  <span class="rep-ava" aria-hidden="true"></span>
+                  <div>
+                    <p class="rep-handle">{{ report.handle }}</p>
+                    <p class="rep-red">{{ report.networkLabel }}</p>
+                    @if (report.stats) {
+                      <ul class="rep-stats">
+                        <li><b>{{ report.stats.posts }}</b> publicaciones</li>
+                        <li><b>{{ report.stats.followers }}</b> seguidores</li>
+                        <li><b>{{ report.stats.following }}</b> seguidos</li>
+                      </ul>
+                    }
+                    <p class="rep-bio">{{ report.bio }}</p>
+                  </div>
+                </div>
+                <div class="rep-score">
+                  <div class="rep-gauge" [style.--score]="report.score" role="img" [attr.aria-label]="'Puntuación ' + report.score + ' de 100'">
+                    <svg viewBox="0 0 200 110" width="200" height="110" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="arco-radar" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0%" stop-color="#0d7fa8"/>
+                          <stop offset="55%" stop-color="#21b7e8"/>
+                          <stop offset="100%" stop-color="#7fe3ff"/>
+                        </linearGradient>
+                      </defs>
+                      <path d="M14 100 A86 86 0 0 1 186 100" fill="none" stroke="#2a2a2a" stroke-width="14" stroke-linecap="round"/>
+                      <path d="M14 100 A86 86 0 0 1 186 100" fill="none" stroke="url(#arco-radar)" stroke-width="14" stroke-linecap="round"
+                            pathLength="100" stroke-dasharray="100" [style.stroke-dashoffset]="'calc(100 - ' + report.score + ')'"/>
+                    </svg>
+                    <p class="rep-gauge__num"><b>{{ report.score }}</b><span>/100</span></p>
+                  </div>
+                  <p class="rep-score__txt">{{ report.verdict }}</p>
+                </div>
+              </section>
+
+              <section class="rep-card">
+                <h4 class="rep-h2">Resumen ejecutivo</h4>
+                <p class="rep-texto">{{ report.summary }}</p>
+              </section>
+
+              <div class="rep-dos">
+                <section class="rep-card rep-card--ok">
+                  <h4 class="rep-h2"><span class="rep-icono" aria-hidden="true">✓</span> Lo que ya te funciona</h4>
+                  <ul class="rep-lista">
+                    @for (item of report.strengths; track item) { <li>{{ item }}</li> }
+                  </ul>
+                </section>
+                <section class="rep-card rep-card--stop">
+                  <h4 class="rep-h2"><span class="rep-icono" aria-hidden="true">!</span> Lo que está frenando tus ventas</h4>
+                  <ul class="rep-lista">
+                    @for (item of report.frictions; track item) { <li>{{ item }}</li> }
+                  </ul>
+                </section>
+              </div>
+
+              <section class="rep-cierre">
+                <p class="rep-cierre__tag">Siguiente paso</p>
+                <h4 class="display display--md">Tu plan de <span class="grad">3 acciones</span></h4>
+                <p class="rep-texto">El reporte completo trae tu bio reescrita, los cuatro pilares de contenido para tu caso y el orden exacto en el que hay que arreglarlo.</p>
+                <a class="btn btn--azul btn--lg" [href]="report.whatsapp" target="_blank" rel="noopener">
+                  Pedir mi reporte completo <span class="arrow" aria-hidden="true">→</span>
+                </a>
+                <p class="rep-nota">Sin spam. Solo tu reporte y, de vez en cuando, algo que sirva.</p>
+                <button type="button" class="btn btn--linea" style="margin-block-start:1rem" (click)="again()">Analizar otro perfil</button>
+              </section>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <p class="radar__note">Este análisis es una lectura estratégica con IA de tu posicionamiento público. No accedemos a datos privados, no pedimos tu contraseña y no publicamos nada en tu nombre.</p>
+  </div>
+</section>
