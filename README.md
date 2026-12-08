@@ -1,6 +1,5 @@
 # Héctor Navarro Rico
 
-Réplica en Angular 19 del portal [hectornr.com](https://hectornr.com): misma estructura, paleta, tipografía (Montserrat y Bebas Neue) y flujos, incluido el Radar de Marca simulado.
 
 ## Requisitos
 
