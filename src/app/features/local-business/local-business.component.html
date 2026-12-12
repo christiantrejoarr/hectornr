@@ -12,9 +12,9 @@
             <li><b>Lista para compartir.</b> Por WhatsApp, en redes o con código QR.</li>
           </ul>
 
-          <a class="btn btn--azul" href="https://wa.me/525513920474?text=Hola%2C%20quiero%20mi%20tarjeta%20virtual%20de%20negocio." target="_blank" rel="noopener">
+          <button type="button" class="btn btn--azul" (click)="openBoard()" [attr.aria-expanded]="boardOpen()">
             Quiero mi tarjeta virtual <span class="arrow" aria-hidden="true">→</span>
-          </a>
+          </button>
         </div>
 
         <div class="tarjeta-virtual__casos">
@@ -24,6 +24,95 @@
             <li><strong>Esquitería Jireh</strong><span>Comida callejera — menú, ubicación y links a Rappi y Didi Food</span></li>
             <li><strong>Lumma</strong><span>Belleza y bienestar a domicilio — con la tarjeta de su fundadora</span></li>
           </ul>
+        </div>
+      </div>
+    </div>
+
+    <div
+      class="tv-board"
+      [class.is-open]="boardOpen() && !boardClosing()"
+      [class.is-closing]="boardClosing()"
+      [class.is-editor-holder]="boardOpen() && step() === 'editor'"
+      #board
+      [attr.aria-hidden]="!boardOpen()"
+    >
+      <div class="tv-board__clip">
+        <div class="tv-board__panel" [class.tv-board__panel--editor]="step() === 'editor'">
+          <div class="shell" [class.tv-board__shell]="step() === 'account'" [class.tv-board__shell--wide]="step() === 'editor'">
+            @if (step() === 'account') {
+              <div class="tv-board__head">
+                <div>
+                  <p class="tv-board__eyebrow">Paso 1 · Alta</p>
+                  <h3 class="tv-board__title">Guarda tu progreso</h3>
+                  <p class="tv-board__lead">
+                    Crea tu cuenta para no perder el avance. Después abres el editor completo.
+                  </p>
+                </div>
+                <button type="button" class="tv-board__close" aria-label="Cerrar panel" (click)="closeBoard()">&times;</button>
+              </div>
+
+              <form class="tv-board__form" novalidate (submit)="saveAndContinue($event)">
+                <div class="tv-board__grid">
+                  <label class="tv-board__field">
+                    <span>Nombre o negocio</span>
+                    <input type="text" name="name" autocomplete="organization" [(ngModel)]="name" placeholder="Ej. Esquitería Jireh" required />
+                  </label>
+                  <label class="tv-board__field">
+                    <span>WhatsApp / teléfono</span>
+                    <input type="tel" name="phone" autocomplete="tel" [(ngModel)]="phone" placeholder="55 1234 5678" />
+                  </label>
+                </div>
+
+                <label class="tv-board__field">
+                  <span>Email</span>
+                  <input type="email" name="email" autocomplete="email" [(ngModel)]="email" placeholder="tucorreo@ejemplo.com" required />
+                </label>
+
+                <label class="tv-board__field">
+                  <span>Contraseña</span>
+                  <input type="password" name="password" autocomplete="new-password" [(ngModel)]="password" placeholder="Mínimo 8 caracteres" minlength="8" required />
+                </label>
+
+                @if (error()) {
+                  <p class="tv-board__error" role="alert">{{ error() }}</p>
+                }
+
+                <button type="submit" class="btn btn--azul tv-board__submit" [disabled]="submitting()">
+                  {{ submitting() ? 'Guardando…' : 'Guardar y continuar' }}
+                  @if (!submitting()) {
+                    <span class="arrow" aria-hidden="true">→</span>
+                  }
+                </button>
+              </form>
+
+              <div class="tv-board__divider" aria-hidden="true"><span>o</span></div>
+
+              <div class="tv-board__alts">
+                <button type="button" class="tv-board__google" (click)="continueWithGoogle()" [disabled]="submitting()">
+                  Continuar con Google
+                </button>
+                <button type="button" class="tv-board__skip" (click)="continueWithoutSaving()" [disabled]="submitting()">
+                  Seguir sin guardar
+                </button>
+              </div>
+            }
+
+            @if (step() === 'editor') {
+              <div class="tv-board__editor-head">
+                <button type="button" class="tv-board__skip" (click)="backToAccount()">← Volver al alta</button>
+                <button
+                  type="button"
+                  class="tv-board__close-label"
+                  (click)="closeBoard()"
+                  aria-label="Cerrar creación tarjeta virtual"
+                >
+                  <span class="tv-board__close-x" aria-hidden="true">&times;</span>
+                  <span>Cerrar creación tarjeta virtual</span>
+                </button>
+              </div>
+              <app-invitation-editor [seedName]="name" [invitationId]="invitationId()" />
+            }
+          </div>
         </div>
       </div>
     </div>

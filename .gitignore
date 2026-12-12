@@ -37,6 +37,13 @@ yarn-error.log
 testem.log
 /typings
 
+# Local proxy / env (no subir targets reales a GitHub)
+/proxy.conf.json
+.env
+.env.local
+.env.*.local
+
 # System files
 .DS_Store
 Thumbs.db
+

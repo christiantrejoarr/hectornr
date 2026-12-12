@@ -1,0 +1,118 @@
+<div class="ip">
+  @if (loading()) {
+    <p class="ip__status">Cargando invitación…</p>
+  } @else if (error()) {
+    <div class="ip__status">
+      <p>{{ error() }}</p>
+      <a routerLink="/">Volver al inicio</a>
+    </div>
+  } @else {
+    <div class="ip__frame" #viewport [ngStyle]="theme()" tabindex="0">
+      <article class="ie-invite" [attr.data-cover]="state().coverTemplateId">
+        <header
+          class="ie-invite__cover ie-reveal"
+          [class.has-lines]="state().showLines"
+          [ngStyle]="coverMediaStyle()"
+        >
+          <div class="ie-invite__cover-stage">
+            @if (state().coverTemplateId === 'iniciales') {
+              <p class="ie-invite__initial ie-invite__pos" [ngStyle]="coverTextStyle('title')">
+                {{ (state().name || 'T').trim().charAt(0).toUpperCase() }}
+              </p>
+            }
+            @if (state().coverTemplateId === 'fecha') {
+              <p class="ie-invite__date-xl ie-invite__pos" [ngStyle]="coverTextStyle('date')">
+                {{ dateLabel() || '00.00.0000' }}
+              </p>
+            } @else {
+              <p class="ie-invite__date ie-invite__pos" [ngStyle]="coverTextStyle('date')">
+                {{ dateLabel() || '00.00.0000' }}
+              </p>
+            }
+            @if (state().coverTemplateId !== 'iniciales') {
+              <h1 class="ie-invite__name ie-invite__pos" [ngStyle]="coverTextStyle('title', true)">
+                {{ state().name || 'Tu evento' }}
+              </h1>
+            }
+            <p class="ie-invite__sub ie-invite__pos" [ngStyle]="coverTextStyle('event')">{{ eventSubtitle() }}</p>
+            @if (state().startTime) {
+              <p class="ie-invite__time ie-invite__pos" [ngStyle]="coverTextStyle('time')">{{ state().startTime }} h</p>
+            }
+          </div>
+        </header>
+
+        @for (section of enabledSections(); track section.id) {
+          <section class="ie-invite__block ie-reveal" [attr.data-section]="section.id">
+            @switch (section.id) {
+              @case ('countdown') {
+                <h2>{{ copy().countdownTitle }}</h2>
+                <p class="ie-invite__block-lead">{{ eventSubtitle() }}</p>
+                <div class="ie-countdown">
+                  <div><strong>{{ countdown().days }}</strong><span>Días</span></div>
+                  <div><strong>{{ countdown().hours }}</strong><span>Horas</span></div>
+                  <div><strong>{{ countdown().minutes }}</strong><span>Min</span></div>
+                  <div><strong>{{ countdown().seconds }}</strong><span>Seg</span></div>
+                </div>
+              }
+              @case ('details') {
+                <h2>{{ copy().ceremonyTitle }}</h2>
+                <p class="ie-invite__place">{{ copy().ceremonyPlace }}</p>
+                <p class="ie-invite__addr">{{ copy().ceremonyAddr }}</p>
+                @if (mapsHref('ceremony'); as url) {
+                  <a class="ie-invite__cta-link" [href]="url" target="_blank" rel="noopener noreferrer">{{ copy().ceremonyLink }}</a>
+                }
+                <h2 class="ie-invite__spaced">{{ copy().partyTitle }}</h2>
+                <p class="ie-invite__place">{{ copy().partyPlace }}</p>
+                <p class="ie-invite__addr">{{ copy().partyAddr }}</p>
+                @if (mapsHref('party'); as url) {
+                  <a class="ie-invite__cta-link" [href]="url" target="_blank" rel="noopener noreferrer">{{ copy().partyLink }}</a>
+                }
+              }
+              @case ('info') {
+                <h2>{{ copy().infoTitle }}</h2>
+                <div class="ie-card">
+                  <strong>{{ copy().giftsTitle }}</strong>
+                  <p>{{ copy().giftsBody }}</p>
+                </div>
+                <div class="ie-card">
+                  <strong>{{ copy().dressTitle }}</strong>
+                  <p>{{ copy().dressBody }}</p>
+                </div>
+              }
+              @case ('rsvp') {
+                <h2>{{ copy().rsvpTitle }}</h2>
+                <p class="ie-invite__block-lead">{{ copy().rsvpLead }}</p>
+                <span class="ie-invite__cta">{{ copy().rsvpCta }}</span>
+              }
+              @case ('gallery') {
+                <h2>{{ copy().galleryTitle }}</h2>
+                @if (state().galleryImages.length) {
+                  <div class="ie-carousel">
+                    <img class="ie-carousel__img" [src]="state().galleryImages[galleryIndex()]" alt="" />
+                    @if (state().galleryImages.length > 1) {
+                      <button type="button" class="ie-carousel__nav is-prev" (click)="galleryPrev()" aria-label="Anterior">‹</button>
+                      <button type="button" class="ie-carousel__nav is-next" (click)="galleryNext()" aria-label="Siguiente">›</button>
+                    }
+                  </div>
+                }
+              }
+              @case ('tips') {
+                <h2>{{ copy().tipsTitle }}</h2>
+                <p class="ie-invite__block-lead">{{ copy().tipsLead }}</p>
+              }
+              @case ('itinerary') {
+                <h2>{{ copy().itineraryTitle }}</h2>
+                <p class="ie-invite__time">{{ state().startTime || '17:30' }} HS</p>
+              }
+            }
+          </section>
+        }
+
+        <footer class="ie-invite__foot ie-reveal">
+          <p>Invitación digital · Héctor Navarro Rico</p>
+          <p class="ie-invite__foot-tag">Marca · Estrategia · Ventas · Energía</p>
+        </footer>
+      </article>
+    </div>
+  }
+</div>
