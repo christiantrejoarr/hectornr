@@ -7,6 +7,25 @@
       <a routerLink="/">Volver al inicio</a>
     </div>
   } @else {
+    <div class="ip__shell">
+      <div class="ip__actions" role="toolbar" aria-label="Compartir y descargar">
+        <button type="button" class="ip__btn" (click)="shareLink()" [disabled]="!!busy()">
+          {{ toast() === 'copied' ? 'Link copiado' : toast() === 'shared' ? 'Compartido' : 'Compartir link' }}
+        </button>
+        <button type="button" class="ip__btn" (click)="downloadPng()" [disabled]="!!busy()">
+          {{ busy() === 'png' ? 'PNG…' : 'Descargar PNG' }}
+        </button>
+        <button type="button" class="ip__btn" (click)="downloadPdf()" [disabled]="!!busy()">
+          {{ busy() === 'pdf' ? 'PDF…' : 'Descargar PDF' }}
+        </button>
+        <button type="button" class="ip__btn ip__btn--accent" (click)="downloadVideo()" [disabled]="!!busy()">
+          {{ busy() === 'video' ? 'Grabando…' : 'Descargar animación' }}
+        </button>
+      </div>
+      @if (toast() && toast() !== 'copied' && toast() !== 'shared') {
+        <p class="ip__toast" role="status">{{ toast() }}</p>
+      }
+
     <div class="ip__frame" #viewport [ngStyle]="theme()" tabindex="0">
       <article class="ie-invite" [attr.data-cover]="state().coverTemplateId">
         <header
@@ -113,6 +132,7 @@
           <p class="ie-invite__foot-tag">Marca · Estrategia · Ventas · Energía</p>
         </footer>
       </article>
+    </div>
     </div>
   }
 </div>

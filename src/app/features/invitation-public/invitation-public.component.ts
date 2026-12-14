@@ -18,6 +18,10 @@ import {
   TYPOGRAPHY_OPTIONS,
   createInitialInvitationState,
 } from '../../core/models/invitation-editor.model';
+import {
+  ExportBusy,
+  InvitationExportService,
+} from '../../core/services/invitation-export.service';
 import { InvitationPublishService } from '../../core/services/invitation-publish.service';
 
 @Component({
@@ -30,14 +34,19 @@ import { InvitationPublishService } from '../../core/services/invitation-publish
 export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly publishApi = inject(InvitationPublishService);
+  private readonly exportApi = inject(InvitationExportService);
   private readonly viewport = viewChild<ElementRef<HTMLElement>>('viewport');
 
   readonly loading = signal(true);
   readonly error = signal('');
   readonly state = signal<InvitationState>(createInitialInvitationState());
   readonly galleryIndex = signal(0);
+  readonly busy = signal<ExportBusy>(null);
+  readonly toast = signal('');
 
   private revealObserver?: IntersectionObserver;
+  private toastTimer?: ReturnType<typeof setTimeout>;
+  private slug = '';
 
   readonly palette = computed(() => {
     const s = this.state();
@@ -116,6 +125,7 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
 
   ngOnInit(): void {
     const slug = this.route.snapshot.paramMap.get('slug') || '';
+    this.slug = slug;
     if (!slug) {
       this.loading.set(false);
       this.error.set('Invitación no encontrada.');
@@ -144,6 +154,86 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
 
   ngOnDestroy(): void {
     this.revealObserver?.disconnect();
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+  }
+
+  async shareLink(): Promise<void> {
+    if (this.busy()) return;
+    try {
+      const result = await this.exportApi.shareLink(
+        this.publicUrl(),
+        this.state().name || 'Invitación digital',
+      );
+      this.flash(result);
+    } catch (err) {
+      if ((err as Error)?.name === 'AbortError') return;
+      this.flash('No se pudo compartir el link.');
+    }
+  }
+
+  async downloadPng(): Promise<void> {
+    const frame = this.viewport()?.nativeElement;
+    if (!frame || this.busy()) return;
+    this.busy.set('png');
+    try {
+      await this.exportApi.downloadPng(frame, this.fileBase());
+      this.flash('PNG descargado.');
+    } catch {
+      this.flash('No se pudo generar el PNG (¿imágenes de R2 sin CORS?).');
+    } finally {
+      this.busy.set(null);
+      queueMicrotask(() => this.setupReveal());
+    }
+  }
+
+  async downloadPdf(): Promise<void> {
+    const frame = this.viewport()?.nativeElement;
+    if (!frame || this.busy()) return;
+    this.busy.set('pdf');
+    try {
+      await this.exportApi.downloadPdf(frame, this.fileBase());
+      this.flash('PDF descargado.');
+    } catch {
+      this.flash('No se pudo generar el PDF.');
+    } finally {
+      this.busy.set(null);
+      queueMicrotask(() => this.setupReveal());
+    }
+  }
+
+  async downloadVideo(): Promise<void> {
+    const frame = this.viewport()?.nativeElement;
+    if (!frame || this.busy()) return;
+    this.busy.set('video');
+    this.flash('Grabando animación…');
+    try {
+      const kind = await this.exportApi.downloadVideo(frame, this.fileBase());
+      this.flash(
+        kind === 'video'
+          ? 'Animación descargada.'
+          : 'Tu navegador no graba video; se descargó PNG.',
+      );
+    } catch {
+      this.flash('No se pudo grabar la animación.');
+    } finally {
+      this.busy.set(null);
+      queueMicrotask(() => this.setupReveal());
+    }
+  }
+
+  private publicUrl(): string {
+    if (typeof window === 'undefined') return `/i/${this.slug}`;
+    return `${window.location.origin}/i/${this.slug}`;
+  }
+
+  private fileBase(): string {
+    return this.state().slug || this.slug || this.state().name || 'invitacion';
+  }
+
+  private flash(message: string): void {
+    this.toast.set(message);
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.toast.set(''), 2800);
   }
 
   coverMediaStyle(): Record<string, string> {
