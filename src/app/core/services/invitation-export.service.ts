@@ -3,10 +3,25 @@ import { toPng } from 'html-to-image';
 import { jsPDF } from 'jspdf';
 
 export type ExportBusy = 'png' | 'pdf' | 'video' | null;
+export type ExportViewport = 'mobile' | 'tablet' | 'desktop';
+
+export const EXPORT_VIEWPORTS: Record<
+  ExportViewport,
+  { label: string; width: number; pageWidth: number }
+> = {
+  mobile: { label: 'Móvil', width: 390, pageWidth: 390 },
+  tablet: { label: 'Tablet', width: 768, pageWidth: 560 },
+  desktop: { label: 'Computadora', width: 1100, pageWidth: 720 },
+};
+
+const PUBLIC_SITE = 'https://hectornr.netlify.app';
 
 @Injectable({ providedIn: 'root' })
 export class InvitationExportService {
-  /** Copia el link público al portapapeles (o Web Share). */
+  publicSiteUrl(slug: string): string {
+    return `${PUBLIC_SITE}/i/${encodeURIComponent(slug)}`;
+  }
+
   async shareLink(url: string, title = 'Mi invitación digital'): Promise<'shared' | 'copied'> {
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
@@ -20,118 +35,237 @@ export class InvitationExportService {
     return 'copied';
   }
 
-  /** PNG de la tarjeta visible (viewport del frame). */
-  async downloadPng(frame: HTMLElement, filename: string): Promise<void> {
-    const dataUrl = await this.snapshot(frame, true);
-    this.triggerDownload(dataUrl, `${this.safeName(filename)}.png`);
+  async downloadPng(
+    frame: HTMLElement,
+    filename: string,
+    viewport: ExportViewport | 'all' = 'mobile',
+  ): Promise<void> {
+    const targets = viewport === 'all' ? (['mobile', 'tablet', 'desktop'] as ExportViewport[]) : [viewport];
+    for (const vp of targets) {
+      const dataUrl = await this.captureFullInvite(frame, vp);
+      this.triggerDownload(dataUrl, `${this.safeName(filename)}-${vp}.png`);
+      await this.wait(120);
+    }
   }
 
-  /** PDF vertical tipo móvil con la captura de la tarjeta. */
-  async downloadPdf(frame: HTMLElement, filename: string): Promise<void> {
-    const dataUrl = await this.snapshot(frame, true);
-    const img = await this.loadImage(dataUrl);
-    const pageW = 390;
-    const pageH = Math.max(640, Math.round((pageW * img.naturalHeight) / img.naturalWidth));
-    const pdf = new jsPDF({
-      orientation: 'portrait',
-      unit: 'px',
-      format: [pageW, pageH],
-      hotfixes: ['px_scaling'],
-    });
-    pdf.addImage(dataUrl, 'PNG', 0, 0, pageW, pageH);
-    pdf.save(`${this.safeName(filename)}.pdf`);
+  async downloadPdf(
+    frame: HTMLElement,
+    filename: string,
+    viewport: ExportViewport | 'all' = 'mobile',
+  ): Promise<void> {
+    const targets = viewport === 'all' ? (['mobile', 'tablet', 'desktop'] as ExportViewport[]) : [viewport];
+    for (const vp of targets) {
+      const dataUrl = await this.captureFullInvite(frame, vp);
+      await this.writePdf(dataUrl, `${this.safeName(filename)}-${vp}.pdf`, vp);
+      await this.wait(120);
+    }
   }
 
   /**
    * Graba un WebM haciendo scroll por la tarjeta (anima reveals).
-   * Fallback: si MediaRecorder no está, descarga PNG.
    */
-  async downloadVideo(frame: HTMLElement, filename: string): Promise<'video' | 'png-fallback'> {
+  async downloadVideo(
+    frame: HTMLElement,
+    filename: string,
+    viewport: ExportViewport = 'mobile',
+  ): Promise<'video' | 'png-fallback'> {
     if (typeof MediaRecorder === 'undefined' || typeof HTMLCanvasElement === 'undefined') {
-      await this.downloadPng(frame, filename);
-      return 'png-fallback';
-    }
-
-    const w = Math.max(1, Math.round(frame.clientWidth));
-    const h = Math.max(1, Math.round(frame.clientHeight));
-    const canvas = document.createElement('canvas');
-    canvas.width = w * 2;
-    canvas.height = h * 2;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      await this.downloadPng(frame, filename);
+      await this.downloadPng(frame, filename, viewport);
       return 'png-fallback';
     }
 
     const mime = this.pickMime();
     if (!mime) {
-      await this.downloadPng(frame, filename);
+      await this.downloadPng(frame, filename, viewport);
       return 'png-fallback';
     }
 
-    const stream = canvas.captureStream(10);
-    const chunks: BlobPart[] = [];
-    const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2_500_000 });
-    recorder.ondataavailable = (e) => {
-      if (e.data.size) chunks.push(e.data);
-    };
+    return this.withViewport(frame, viewport, async () => {
+      const w = Math.max(1, Math.round(frame.clientWidth));
+      const h = Math.max(1, Math.round(frame.clientHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = w * 2;
+      canvas.height = h * 2;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        await this.downloadPng(frame, filename, viewport);
+        return 'png-fallback' as const;
+      }
 
-    const done = new Promise<Blob>((resolve, reject) => {
-      recorder.onstop = () => resolve(new Blob(chunks, { type: mime }));
-      recorder.onerror = () => reject(new Error('record_failed'));
+      const stream = canvas.captureStream(10);
+      const chunks: BlobPart[] = [];
+      const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2_500_000 });
+      recorder.ondataavailable = (e) => {
+        if (e.data.size) chunks.push(e.data);
+      };
+
+      const done = new Promise<Blob>((resolve, reject) => {
+        recorder.onstop = () => resolve(new Blob(chunks, { type: mime }));
+        recorder.onerror = () => reject(new Error('record_failed'));
+      });
+
+      const prevScroll = frame.scrollTop;
+      const reveals = Array.from(frame.querySelectorAll<HTMLElement>('.ie-reveal'));
+      reveals.forEach((el) => el.classList.remove('is-in'));
+      frame.scrollTop = 0;
+      await this.wait(80);
+      recorder.start(100);
+
+      const maxScroll = Math.max(0, frame.scrollHeight - frame.clientHeight);
+      const steps = 28;
+      for (let i = 0; i <= steps; i++) {
+        frame.scrollTop = maxScroll * (i / steps);
+        this.syncReveals(frame);
+        const shot = await toPng(frame, {
+          pixelRatio: 2,
+          cacheBust: true,
+          backgroundColor: '#111111',
+        });
+        const img = await this.loadImage(shot);
+        ctx.fillStyle = '#111';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        await this.wait(90);
+      }
+
+      await this.wait(400);
+      recorder.stop();
+      stream.getTracks().forEach((tr) => tr.stop());
+      frame.scrollTop = prevScroll;
+      reveals.forEach((el) => el.classList.add('is-in'));
+
+      const blob = await done;
+      const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+      this.triggerDownload(
+        URL.createObjectURL(blob),
+        `${this.safeName(filename)}-${viewport}.${ext}`,
+      );
+      return 'video' as const;
     });
-
-    const prevScroll = frame.scrollTop;
-    const reveals = Array.from(frame.querySelectorAll<HTMLElement>('.ie-reveal'));
-    reveals.forEach((el) => el.classList.remove('is-in'));
-    frame.scrollTop = 0;
-    await this.wait(80);
-
-    recorder.start(100);
-
-    const maxScroll = Math.max(0, frame.scrollHeight - frame.clientHeight);
-    const steps = 28;
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      frame.scrollTop = maxScroll * t;
-      this.syncReveals(frame);
-      const shot = await this.snapshot(frame, false);
-      const img = await this.loadImage(shot);
-      ctx.fillStyle = '#111';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      await this.wait(90);
-    }
-
-    // Hold final frame
-    await this.wait(400);
-    recorder.stop();
-    stream.getTracks().forEach((tr) => tr.stop());
-
-    frame.scrollTop = prevScroll;
-    reveals.forEach((el) => el.classList.add('is-in'));
-
-    const blob = await done;
-    const ext = mime.includes('mp4') ? 'mp4' : 'webm';
-    this.triggerDownload(URL.createObjectURL(blob), `${this.safeName(filename)}.${ext}`);
-    return 'video';
   }
 
-  private async snapshot(frame: HTMLElement, forceReveal: boolean): Promise<string> {
-    const reveals = Array.from(frame.querySelectorAll<HTMLElement>('.ie-reveal'));
-    if (forceReveal) {
+  /** Captura el artículo completo (toda la invitación), no solo el viewport. */
+  private async captureFullInvite(
+    frame: HTMLElement,
+    viewport: ExportViewport,
+  ): Promise<string> {
+    return this.withViewport(frame, viewport, async () => {
+      const article = frame.querySelector<HTMLElement>('.ie-invite');
+      if (!article) throw new Error('invite_missing');
+
+      const reveals = Array.from(frame.querySelectorAll<HTMLElement>('.ie-reveal'));
       reveals.forEach((el) => el.classList.add('is-in'));
-      await this.wait(60);
-    }
-    return toPng(frame, {
-      pixelRatio: 2,
-      cacheBust: true,
-      backgroundColor: '#111111',
-      filter: (node) => {
-        if (!(node instanceof HTMLElement)) return true;
-        return !node.classList.contains('ip__actions');
-      },
+
+      const prev = {
+        maxHeight: frame.style.maxHeight,
+        height: frame.style.height,
+        overflow: frame.style.overflow,
+        scrollTop: frame.scrollTop,
+      };
+
+      frame.scrollTop = 0;
+      frame.style.maxHeight = 'none';
+      frame.style.height = 'auto';
+      frame.style.overflow = 'visible';
+      await this.wait(80);
+
+      const width = Math.max(article.scrollWidth, frame.clientWidth);
+      const height = Math.max(article.scrollHeight, article.offsetHeight);
+
+      try {
+        return await toPng(article, {
+          width,
+          height,
+          pixelRatio: 2,
+          cacheBust: true,
+          backgroundColor: '#111111',
+          style: {
+            transform: 'none',
+            margin: '0',
+          },
+        });
+      } finally {
+        frame.style.maxHeight = prev.maxHeight;
+        frame.style.height = prev.height;
+        frame.style.overflow = prev.overflow;
+        frame.scrollTop = prev.scrollTop;
+      }
     });
+  }
+
+  private async writePdf(
+    dataUrl: string,
+    filename: string,
+    viewport: ExportViewport,
+  ): Promise<void> {
+    const img = await this.loadImage(dataUrl);
+    const pageW = EXPORT_VIEWPORTS[viewport].pageWidth;
+    const imgH = (pageW * img.naturalHeight) / img.naturalWidth;
+    const maxPageH = 1400;
+
+    if (imgH <= maxPageH) {
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'px',
+        format: [pageW, Math.max(640, Math.round(imgH))],
+        hotfixes: ['px_scaling'],
+      });
+      pdf.addImage(dataUrl, 'PNG', 0, 0, pageW, imgH);
+      pdf.save(filename);
+      return;
+    }
+
+    // Multipágina: no pierde secciones largas
+    const pdf = new jsPDF({
+      orientation: 'portrait',
+      unit: 'px',
+      format: [pageW, maxPageH],
+      hotfixes: ['px_scaling'],
+    });
+    const pages = Math.ceil(imgH / maxPageH);
+    for (let i = 0; i < pages; i++) {
+      if (i > 0) pdf.addPage([pageW, maxPageH], 'portrait');
+      const y = -i * maxPageH;
+      pdf.addImage(dataUrl, 'PNG', 0, y, pageW, imgH);
+    }
+    pdf.save(filename);
+  }
+
+  private async withViewport<T>(
+    frame: HTMLElement,
+    viewport: ExportViewport,
+    fn: () => Promise<T>,
+  ): Promise<T> {
+    const shell = frame.closest('.ip__shell') as HTMLElement | null;
+    const width = EXPORT_VIEWPORTS[viewport].width;
+    const prevFrame = {
+      width: frame.style.width,
+      maxWidth: frame.style.maxWidth,
+    };
+    const prevShell = shell
+      ? { width: shell.style.width, maxWidth: shell.style.maxWidth }
+      : null;
+
+    frame.style.width = `${width}px`;
+    frame.style.maxWidth = `${width}px`;
+    if (shell) {
+      shell.style.width = `${width}px`;
+      shell.style.maxWidth = `${width}px`;
+    }
+    frame.dataset['exportVp'] = viewport;
+    await this.wait(100);
+
+    try {
+      return await fn();
+    } finally {
+      frame.style.width = prevFrame.width;
+      frame.style.maxWidth = prevFrame.maxWidth;
+      if (shell && prevShell) {
+        shell.style.width = prevShell.width;
+        shell.style.maxWidth = prevShell.maxWidth;
+      }
+      delete frame.dataset['exportVp'];
+    }
   }
 
   private syncReveals(frame: HTMLElement): void {

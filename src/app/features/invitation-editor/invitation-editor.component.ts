@@ -410,7 +410,7 @@ export class InvitationEditorComponent implements OnInit, AfterViewInit, OnDestr
 
     if (imageUrl) {
       style['backgroundImage'] = `${overlay}, url(${imageUrl})`;
-      style['backgroundSize'] = `${adj.size}%`;
+      style['backgroundSize'] = `${adj.size}% auto`;
       style['backgroundPosition'] = `${adj.positionX}% ${adj.positionY}%`;
       style['backgroundRepeat'] = 'no-repeat';
       if (s.bgStyle === 'difuso') style['filter'] = 'saturate(1.08) contrast(0.96)';

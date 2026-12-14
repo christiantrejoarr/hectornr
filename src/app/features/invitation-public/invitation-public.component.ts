@@ -20,6 +20,7 @@ import {
 } from '../../core/models/invitation-editor.model';
 import {
   ExportBusy,
+  ExportViewport,
   InvitationExportService,
 } from '../../core/services/invitation-export.service';
 import { InvitationPublishService } from '../../core/services/invitation-publish.service';
@@ -43,6 +44,7 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
   readonly galleryIndex = signal(0);
   readonly busy = signal<ExportBusy>(null);
   readonly toast = signal('');
+  readonly exportViewport = signal<ExportViewport | 'all'>('mobile');
 
   private revealObserver?: IntersectionObserver;
   private toastTimer?: ReturnType<typeof setTimeout>;
@@ -171,13 +173,21 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
     }
   }
 
+  setExportViewport(vp: ExportViewport | 'all'): void {
+    this.exportViewport.set(vp);
+  }
+
   async downloadPng(): Promise<void> {
     const frame = this.viewport()?.nativeElement;
     if (!frame || this.busy()) return;
     this.busy.set('png');
     try {
-      await this.exportApi.downloadPng(frame, this.fileBase());
-      this.flash('PNG descargado.');
+      await this.exportApi.downloadPng(frame, this.fileBase(), this.exportViewport());
+      this.flash(
+        this.exportViewport() === 'all'
+          ? 'PNG móvil, tablet y desktop listos.'
+          : 'PNG descargado (invitación completa).',
+      );
     } catch {
       this.flash('No se pudo generar el PNG (¿imágenes de R2 sin CORS?).');
     } finally {
@@ -191,8 +201,12 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
     if (!frame || this.busy()) return;
     this.busy.set('pdf');
     try {
-      await this.exportApi.downloadPdf(frame, this.fileBase());
-      this.flash('PDF descargado.');
+      await this.exportApi.downloadPdf(frame, this.fileBase(), this.exportViewport());
+      this.flash(
+        this.exportViewport() === 'all'
+          ? 'PDF móvil, tablet y desktop listos.'
+          : 'PDF descargado (invitación completa).',
+      );
     } catch {
       this.flash('No se pudo generar el PDF.');
     } finally {
@@ -204,10 +218,12 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
   async downloadVideo(): Promise<void> {
     const frame = this.viewport()?.nativeElement;
     if (!frame || this.busy()) return;
+    const selected = this.exportViewport();
+    const vp: ExportViewport = selected === 'all' ? 'mobile' : selected;
     this.busy.set('video');
     this.flash('Grabando animación…');
     try {
-      const kind = await this.exportApi.downloadVideo(frame, this.fileBase());
+      const kind = await this.exportApi.downloadVideo(frame, this.fileBase(), vp);
       this.flash(
         kind === 'video'
           ? 'Animación descargada.'
@@ -222,8 +238,7 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
   }
 
   private publicUrl(): string {
-    if (typeof window === 'undefined') return `/i/${this.slug}`;
-    return `${window.location.origin}/i/${this.slug}`;
+    return this.exportApi.publicSiteUrl(this.slug || this.state().slug || 'invitacion');
   }
 
   private fileBase(): string {
@@ -250,8 +265,9 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
       backgroundColor: this.palette().colors[0],
     };
     if (imageUrl) {
+      // Mismo criterio que el editor: zoom + posición del usuario (no recorte extra).
       style['backgroundImage'] = `${overlay}, url(${imageUrl})`;
-      style['backgroundSize'] = `${adj.size}%`;
+      style['backgroundSize'] = `${adj.size}% auto`;
       style['backgroundPosition'] = `${adj.positionX}% ${adj.positionY}%`;
       style['backgroundRepeat'] = 'no-repeat';
     }
