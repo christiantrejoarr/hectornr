@@ -12,20 +12,14 @@
         <button type="button" class="ip__btn" (click)="shareLink()" [disabled]="!!busy()">
           {{ toast() === 'copied' ? 'Link copiado' : toast() === 'shared' ? 'Compartido' : 'Compartir link' }}
         </button>
-        <div class="ip__vp" role="group" aria-label="Formato de descarga">
+        <div class="ip__vp" role="group" aria-label="Formato del PDF">
           <button type="button" class="ip__vp-btn" [class.is-on]="exportViewport() === 'mobile'" (click)="setExportViewport('mobile')" [disabled]="!!busy()">Móvil</button>
           <button type="button" class="ip__vp-btn" [class.is-on]="exportViewport() === 'tablet'" (click)="setExportViewport('tablet')" [disabled]="!!busy()">Tablet</button>
           <button type="button" class="ip__vp-btn" [class.is-on]="exportViewport() === 'desktop'" (click)="setExportViewport('desktop')" [disabled]="!!busy()">PC</button>
           <button type="button" class="ip__vp-btn" [class.is-on]="exportViewport() === 'all'" (click)="setExportViewport('all')" [disabled]="!!busy()">Todas</button>
         </div>
-        <button type="button" class="ip__btn" (click)="downloadPng()" [disabled]="!!busy()">
-          {{ busy() === 'png' ? 'PNG…' : 'Descargar PNG' }}
-        </button>
-        <button type="button" class="ip__btn" (click)="downloadPdf()" [disabled]="!!busy()">
+        <button type="button" class="ip__btn ip__btn--accent" (click)="downloadPdf()" [disabled]="!!busy()">
           {{ busy() === 'pdf' ? 'PDF…' : 'Descargar PDF' }}
-        </button>
-        <button type="button" class="ip__btn ip__btn--accent" (click)="downloadVideo()" [disabled]="!!busy()">
-          {{ busy() === 'video' ? 'Grabando…' : 'Descargar animación' }}
         </button>
       </div>
       @if (toast() && toast() !== 'copied' && toast() !== 'shared') {

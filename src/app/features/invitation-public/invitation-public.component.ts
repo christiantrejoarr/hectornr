@@ -177,25 +177,6 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
     this.exportViewport.set(vp);
   }
 
-  async downloadPng(): Promise<void> {
-    const frame = this.viewport()?.nativeElement;
-    if (!frame || this.busy()) return;
-    this.busy.set('png');
-    try {
-      await this.exportApi.downloadPng(frame, this.fileBase(), this.exportViewport());
-      this.flash(
-        this.exportViewport() === 'all'
-          ? 'PNG móvil, tablet y desktop listos.'
-          : 'PNG descargado (invitación completa).',
-      );
-    } catch {
-      this.flash('No se pudo generar el PNG (¿imágenes de R2 sin CORS?).');
-    } finally {
-      this.busy.set(null);
-      queueMicrotask(() => this.setupReveal());
-    }
-  }
-
   async downloadPdf(): Promise<void> {
     const frame = this.viewport()?.nativeElement;
     if (!frame || this.busy()) return;
@@ -209,28 +190,6 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
       );
     } catch {
       this.flash('No se pudo generar el PDF.');
-    } finally {
-      this.busy.set(null);
-      queueMicrotask(() => this.setupReveal());
-    }
-  }
-
-  async downloadVideo(): Promise<void> {
-    const frame = this.viewport()?.nativeElement;
-    if (!frame || this.busy()) return;
-    const selected = this.exportViewport();
-    const vp: ExportViewport = selected === 'all' ? 'mobile' : selected;
-    this.busy.set('video');
-    this.flash('Grabando animación…');
-    try {
-      const kind = await this.exportApi.downloadVideo(frame, this.fileBase(), vp);
-      this.flash(
-        kind === 'video'
-          ? 'Animación descargada.'
-          : 'Tu navegador no graba video; se descargó PNG.',
-      );
-    } catch {
-      this.flash('No se pudo grabar la animación.');
     } finally {
       this.busy.set(null);
       queueMicrotask(() => this.setupReveal());

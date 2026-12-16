@@ -1,4 +1,5 @@
 import { NgStyle } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import {
   AfterViewInit,
@@ -475,10 +476,22 @@ export class InvitationEditorComponent implements OnInit, AfterViewInit, OnDestr
         document.body.classList.remove('tv-board-scroll-lock');
         void this.router.navigateByUrl(`/i/${res.slug}`);
       },
-      error: () => {
+      error: (err: HttpErrorResponse) => {
         this.publishing.set(false);
+        const serverMsg =
+          typeof err.error === 'string'
+            ? err.error
+            : err.error?.error || err.error?.message;
+        if (err.status === 0) {
+          this.publishError.set(
+            'No hay conexión con el publicador local (:3335). Hay que tener ese proceso encendido en esta PC.',
+          );
+          return;
+        }
         this.publishError.set(
-          'No se pudo publicar. Arranca publish-service (:3335) e images-api (:3336) con R2 configurado.',
+          serverMsg
+            ? `No se pudo publicar: ${serverMsg}`
+            : `No se pudo publicar (HTTP ${err.status || 'sin respuesta'}).`,
         );
       },
     });
