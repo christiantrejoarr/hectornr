@@ -1,0 +1,2 @@
+/api/*  https://linkcard-publish.hectornr.workers.dev/api/:splat  200!
+/*      /index.html  200

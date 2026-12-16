@@ -110,7 +110,14 @@
                   <span>Cerrar creación tarjeta virtual</span>
                 </button>
               </div>
-              <app-invitation-editor [seedName]="name" [invitationId]="invitationId()" />
+              @if (editorCmp(); as editor) {
+                <ng-container
+                  [ngComponentOutlet]="editor"
+                  [ngComponentOutletInputs]="editorInputs()"
+                />
+              } @else {
+                <p class="tv-board__status">Cargando editor…</p>
+              }
             }
           </div>
         </div>
