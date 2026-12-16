@@ -1,0 +1,22 @@
+{
+  "/api/images": {
+    "target": "http://127.0.0.1:3336",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/invitations/publish": {
+    "target": "http://127.0.0.1:3335",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/invitations/public": {
+    "target": "http://127.0.0.1:3335",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api": {
+    "target": "http://127.0.0.1:3333",
+    "secure": false,
+    "changeOrigin": true
+  }
+}

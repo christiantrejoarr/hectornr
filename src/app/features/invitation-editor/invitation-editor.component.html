@@ -1,0 +1,745 @@
+<div class="ie">
+  <header class="ie__top">
+    <nav class="ie__steps" aria-label="Progreso">
+      <span class="ie__step is-done">Datos</span>
+      <span class="ie__step is-done">Plantilla</span>
+      <span class="ie__step is-active">Edición</span>
+      <span class="ie__step">Publicar</span>
+    </nav>
+    <button type="button" class="ie__save" (click)="saveProgress()">Guardar progreso</button>
+  </header>
+
+  <div class="ie__layout">
+    <section class="ie__config" aria-label="Configuración">
+      <div class="ie__tabs" role="tablist">
+        <button type="button" role="tab" class="ie__tab" [class.is-active]="tab() === 'evento'" (click)="setTab('evento')">Evento</button>
+        <button type="button" role="tab" class="ie__tab" [class.is-active]="tab() === 'diseno'" (click)="setTab('diseno')">Diseño</button>
+        <button type="button" role="tab" class="ie__tab" [class.is-active]="tab() === 'contenido'" (click)="setTab('contenido')">Contenido</button>
+        <button type="button" role="tab" class="ie__tab" [class.is-active]="tab() === 'enlace'" (click)="setTab('enlace')">Enlace</button>
+      </div>
+
+      @if (tab() === 'evento') {
+        <div class="ie__panel" role="tabpanel">
+          <p class="ie__hint">Información clave de tu evento para personalizar tu invitación.</p>
+          <label class="ie-field">
+            <span>¿Qué tipo de evento es? *</span>
+            <select [ngModel]="editor.state().eventType" (ngModelChange)="onEventTypeChange($event)">
+              @for (t of eventTypes; track t.value) {
+                <option [value]="t.value">{{ t.label }}</option>
+              }
+            </select>
+          </label>
+          @if (editor.state().eventType === 'otro') {
+            <label class="ie-field">
+              <span>Especifica el tipo de evento *</span>
+              <input
+                type="text"
+                [ngModel]="editor.state().customEventType"
+                (ngModelChange)="onCustomEventType($event)"
+                placeholder="Ej. Graduación, baby shower, aniversario…"
+              />
+            </label>
+          }
+          <label class="ie-field">
+            <span>Nombre *</span>
+            <input type="text" [ngModel]="editor.state().name" (ngModelChange)="patch('name', $event)" placeholder="Nombre del festejado / evento" />
+          </label>
+          <div class="ie-grid">
+            <label class="ie-field">
+              <span>¿Cuándo es? *</span>
+              <input type="date" [ngModel]="editor.state().date" (ngModelChange)="patch('date', $event)" />
+            </label>
+            <label class="ie-field">
+              <span>Hora de inicio</span>
+              <input type="time" [ngModel]="editor.state().startTime" (ngModelChange)="patch('startTime', $event)" />
+            </label>
+          </div>
+
+          <h4 class="ie__section-title">Posición de textos en portada</h4>
+          <p class="ie__hint">Mueve fecha, título, evento y hora como el ajuste de imagen.</p>
+          @for (field of coverTextFields; track field.key) {
+            <div class="ie-text-adjust">
+              <p class="ie-text-adjust__label">{{ field.label }}</p>
+              <label class="ie-field">
+                <span>Horizontal ({{ editor.state().coverTextAdjust[field.key].x }}%)</span>
+                <input
+                  type="range"
+                  min="8"
+                  max="92"
+                  [ngModel]="editor.state().coverTextAdjust[field.key].x"
+                  (ngModelChange)="patchCoverText(field.key, 'x', +$event)"
+                />
+              </label>
+              <label class="ie-field">
+                <span>Vertical ({{ editor.state().coverTextAdjust[field.key].y }}%)</span>
+                <input
+                  type="range"
+                  min="8"
+                  max="92"
+                  [ngModel]="editor.state().coverTextAdjust[field.key].y"
+                  (ngModelChange)="patchCoverText(field.key, 'y', +$event)"
+                />
+              </label>
+            </div>
+          }
+        </div>
+      }
+
+      @if (tab() === 'diseno') {
+        <div class="ie__panel" role="tabpanel">
+          <h4 class="ie__section-title">Imagen y fondo</h4>
+          <input #fileInput class="ie-file" type="file" accept="image/*" (change)="onFileSelected($event)" />
+          <div class="ie-upload-row">
+            <button type="button" class="ie-btn" (click)="triggerUpload()">Subir imagen</button>
+          </div>
+
+          @if (editor.state().backgroundImageStatus === 'uploading' || editor.state().backgroundImageStatus === 'processing') {
+            <div class="ie-progress" role="status">
+              <div class="ie-progress__bar" [style.width.%]="editor.state().uploadProgress"></div>
+              <span>
+                @if (editor.state().backgroundImageStatus === 'processing') {
+                  Procesando imagen…
+                } @else {
+                  Subiendo {{ editor.state().uploadProgress }}%
+                }
+              </span>
+            </div>
+          }
+          @if (editor.state().backgroundImageStatus === 'error') {
+            <p class="ie-error">No se pudo subir la imagen. Intenta de nuevo.</p>
+          }
+
+          <div class="ie-grid">
+            <fieldset class="ie-fieldset">
+              <legend>Estilo de fondo</legend>
+              <label><input type="radio" name="bgStyle" value="oscuro" [checked]="editor.state().bgStyle === 'oscuro'" (change)="patch('bgStyle', 'oscuro')" /> Oscuro</label>
+              <label><input type="radio" name="bgStyle" value="difuso" [checked]="editor.state().bgStyle === 'difuso'" (change)="patch('bgStyle', 'difuso')" /> Difuso</label>
+            </fieldset>
+            <label class="ie-field">
+              <span>Intensidad ({{ editor.state().intensity }}%)</span>
+              <input type="range" min="0" max="80" [ngModel]="editor.state().intensity" (ngModelChange)="patch('intensity', +$event)" />
+            </label>
+          </div>
+
+          <label class="ie-toggle">
+            <input type="checkbox" [ngModel]="editor.state().showLines" (ngModelChange)="patch('showLines', $event)" />
+            Líneas decorativas
+          </label>
+
+          <h4 class="ie__section-title">Ajuste de imagen</h4>
+          <label class="ie-field">
+            <span>Posición X ({{ editor.state().imageAdjust.positionX }}%)</span>
+            <input type="range" min="0" max="100" [ngModel]="editor.state().imageAdjust.positionX" (ngModelChange)="patchAdjust('positionX', +$event)" />
+          </label>
+          <label class="ie-field">
+            <span>Posición Y ({{ editor.state().imageAdjust.positionY }}%)</span>
+            <input type="range" min="0" max="100" [ngModel]="editor.state().imageAdjust.positionY" (ngModelChange)="patchAdjust('positionY', +$event)" />
+          </label>
+          <label class="ie-field">
+            <span>Zoom ({{ editor.state().imageAdjust.size }}%)</span>
+            <input type="range" min="100" max="300" step="5" [ngModel]="editor.state().imageAdjust.size" (ngModelChange)="patchAdjust('size', +$event)" />
+          </label>
+
+          <h4 class="ie__section-title">Diseño de portada</h4>
+          <p class="ie__hint">Previsualiza filtros y layouts sobre la imagen de ejemplo.</p>
+          <div class="ie-covers">
+            @for (tpl of templates; track tpl.id) {
+              <button
+                type="button"
+                class="ie-cover"
+                [class.is-selected]="editor.state().coverTemplateId === tpl.id"
+                (click)="patch('coverTemplateId', tpl.id)"
+              >
+                <span
+                  class="ie-cover__thumb"
+                  [attr.data-filter]="tpl.id"
+                  [style.backgroundImage]="'url(' + demoCoverUrl + ')'"
+                >
+                  <span class="ie-cover__thumb-label">{{ tpl.name.slice(0, 1) }}</span>
+                </span>
+                <span>{{ tpl.name }}</span>
+              </button>
+            }
+          </div>
+
+          <h4 class="ie__section-title">Paletas de colores</h4>
+          @if (editor.state().paletteSuggesting) {
+            <p class="ie__hint">Analizando tu foto para sugerir paletas…</p>
+          }
+
+          <label class="ie-field">
+            <span>Paleta</span>
+            <select [ngModel]="editor.state().paletteId" (ngModelChange)="patch('paletteId', $event)">
+              @if (editor.state().suggestedPalettes.length) {
+                <optgroup label="Desde tu foto">
+                  @for (p of editor.state().suggestedPalettes; track p.id) {
+                    <option [value]="p.id">{{ p.name }}</option>
+                  }
+                </optgroup>
+              }
+              <optgroup label="Paletas base">
+                @for (p of palettes; track p.id) {
+                  <option [value]="p.id">{{ p.name }}</option>
+                }
+              </optgroup>
+            </select>
+          </label>
+
+          @if (editor.palette(); as activePalette) {
+            <div class="ie-palette-preview">
+              @for (c of activePalette.colors; track $index) {
+                <label class="ie-palette-swatch" [title]="colorSlotLabels[$index]">
+                  <input
+                    type="color"
+                    [ngModel]="c"
+                    (ngModelChange)="onPaletteColor($index, $event)"
+                    [attr.aria-label]="'Color ' + colorSlotLabels[$index]"
+                  />
+                  <i [style.background]="c"></i>
+                </label>
+              }
+              <span>{{ activePalette.name }}</span>
+            </div>
+            <p class="ie__hint">Toca un círculo para ajustar ese color.</p>
+          }
+
+          <h4 class="ie__section-title">Textos</h4>
+          <label class="ie-field">
+            <span>Nombre</span>
+            <input type="text" [ngModel]="editor.state().name" (ngModelChange)="patch('name', $event)" />
+          </label>
+          <label class="ie-field">
+            <span>Texto secundario</span>
+            <input type="text" [ngModel]="editor.state().secondaryText" (ngModelChange)="patch('secondaryText', $event)" placeholder="Mis XV" />
+          </label>
+          <label class="ie-field">
+            <span>Fecha en portada</span>
+            <input type="text" [ngModel]="editor.state().displayDate" (ngModelChange)="patch('displayDate', $event)" placeholder="12.12.2026" />
+          </label>
+          <div class="ie-field">
+            <span>Tipografía</span>
+            <p class="ie__hint">Desplaza para ver todas las opciones.</p>
+            <div class="ie-fonts" role="listbox" aria-label="Tipografías">
+              @for (font of typographies; track font.id) {
+                <button
+                  type="button"
+                  class="ie-font"
+                  role="option"
+                  [attr.aria-selected]="editor.state().typography === font.id"
+                  [class.is-selected]="editor.state().typography === font.id"
+                  (click)="patch('typography', font.id)"
+                >
+                  <span
+                    class="ie-font__sample"
+                    [style.fontFamily]="font.family"
+                    [style.fontWeight]="font.weight ?? 400"
+                    [style.textTransform]="font.transform ?? 'none'"
+                    [style.letterSpacing]="font.letterSpacing ?? 'normal'"
+                  >
+                    {{ editor.state().name || 'Aa Bb' }}
+                  </span>
+                  <span class="ie-font__name">{{ font.name }}</span>
+                </button>
+              }
+            </div>
+          </div>
+
+          <h4 class="ie__section-title">Botones</h4>
+          <p class="ie__hint">Colores y forma de CTAs (RSVP, ubicación, etc.).</p>
+          <fieldset class="ie-fieldset">
+            <legend>Forma</legend>
+            @for (shape of buttonShapes; track shape.id) {
+              <label>
+                <input
+                  type="radio"
+                  name="btnShape"
+                  [value]="shape.id"
+                  [checked]="editor.state().buttonStyle.shape === shape.id"
+                  (change)="editor.patchButtonStyle({ shape: shape.id })"
+                />
+                {{ shape.label }}
+              </label>
+            }
+          </fieldset>
+          <div class="ie-grid">
+            <label class="ie-field">
+              <span>Fondo</span>
+              <input
+                type="color"
+                [ngModel]="editor.state().buttonStyle.background"
+                (ngModelChange)="editor.patchButtonStyle({ background: $event })"
+              />
+            </label>
+            <label class="ie-field">
+              <span>Texto</span>
+              <input
+                type="color"
+                [ngModel]="editor.state().buttonStyle.text"
+                (ngModelChange)="editor.patchButtonStyle({ text: $event })"
+              />
+            </label>
+            <label class="ie-field">
+              <span>Borde</span>
+              <input
+                type="color"
+                [ngModel]="editor.state().buttonStyle.border === 'transparent' ? '#21B7E8' : editor.state().buttonStyle.border"
+                (ngModelChange)="editor.patchButtonStyle({ border: $event })"
+              />
+            </label>
+          </div>
+          <div class="ie-btn-preview">
+            <span class="ie-btn-preview__sample" [ngStyle]="buttonPreviewStyle()">Ver ejemplo</span>
+          </div>
+        </div>
+      }
+
+      @if (tab() === 'contenido') {
+        <div class="ie__panel" role="tabpanel">
+          <p class="ie__hint">Elige qué secciones mostrar, cómo ordenarlas y su contenido.</p>
+          <ul class="ie-sections" cdkDropList (cdkDropListDropped)="dropSection($event)">
+            @for (section of editor.state().sections; track section.id) {
+              <li class="ie-section" cdkDrag>
+                <span class="ie-section__handle" cdkDragHandle aria-hidden="true">⋮⋮</span>
+                <span class="ie-section__icon" aria-hidden="true">{{ section.icon }}</span>
+                <span class="ie-section__label">{{ section.label }}</span>
+                @if (!section.enabled) {
+                  <span class="ie-section__off">Desactivado</span>
+                }
+                <button type="button" class="ie-section__toggle" (click)="editor.toggleSection(section.id)">
+                  {{ section.enabled ? 'On' : 'Off' }}
+                </button>
+              </li>
+            }
+          </ul>
+
+          <h4 class="ie__section-title">Galería / carrusel</h4>
+          <p class="ie__hint">Sube fotos para el carrusel de la invitación (máx. 12).</p>
+          <input
+            #galleryInput
+            class="ie-file"
+            type="file"
+            accept="image/*"
+            multiple
+            (change)="onGallerySelected($event)"
+          />
+          <button type="button" class="ie-btn" (click)="triggerGalleryUpload()">Subir fotos</button>
+          @if (editor.state().galleryImages.length) {
+            <div class="ie-gallery-thumbs">
+              @for (img of editor.state().galleryImages; track $index) {
+                <div class="ie-gallery-thumbs__item">
+                  <img [src]="img" alt="" />
+                  <button type="button" (click)="removeGalleryImage($index)" aria-label="Quitar foto">&times;</button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @if (tab() === 'enlace') {
+        <div class="ie__panel" role="tabpanel">
+          <p class="ie__hint">Configura el enlace que vas a compartir y las ubicaciones.</p>
+          <label class="ie-field">
+            <span>URL pública</span>
+            <div class="ie-slug">
+              <span class="ie-slug__prefix">linkcard.app/</span>
+              <input type="text" [ngModel]="editor.state().slug" (ngModelChange)="onSlug($event)" placeholder="mi-evento" minlength="3" />
+            </div>
+            <small>Sólo letras, números y guiones. Mínimo tres caracteres.</small>
+          </label>
+
+          <h4 class="ie__section-title">Ubicaciones (obligatorio)</h4>
+          <p class="ie__hint">Estos links se abren al tocar «Ubicación» en la tarjeta.</p>
+          <label class="ie-field">
+            <span>Link de mapa · Ceremonia / sede *</span>
+            <input
+              type="url"
+              [ngModel]="editor.state().ceremonyMapsUrl"
+              (ngModelChange)="patch('ceremonyMapsUrl', $event)"
+              placeholder="https://maps.google.com/…"
+              required
+            />
+          </label>
+          <label class="ie-field">
+            <span>Link de mapa · Fiesta / recepción *</span>
+            <input
+              type="url"
+              [ngModel]="editor.state().partyMapsUrl"
+              (ngModelChange)="patch('partyMapsUrl', $event)"
+              placeholder="https://maps.google.com/…"
+              required
+            />
+          </label>
+
+          <h4 class="ie__section-title">Así lo verán cuando envíes el link</h4>
+          <article class="ie-og">
+            <div class="ie-og__img" [style.backgroundImage]="editor.sharePreview().image ? 'url(' + editor.sharePreview().image + ')' : null"></div>
+            <div class="ie-og__body">
+              <strong>{{ editor.sharePreview().title || 'Título de la invitación' }}</strong>
+              <p>{{ editor.sharePreview().description }}</p>
+            </div>
+          </article>
+
+          <label class="ie-field">
+            <span>Título *</span>
+            <input type="text" [ngModel]="editor.state().shareTitle" (ngModelChange)="patch('shareTitle', $event)" />
+          </label>
+          <label class="ie-field">
+            <span>Descripción</span>
+            <input type="text" [ngModel]="editor.state().shareDescription" (ngModelChange)="patch('shareDescription', $event)" />
+          </label>
+          <label class="ie-toggle">
+            <input type="checkbox" [ngModel]="editor.state().autoImage" (ngModelChange)="patch('autoImage', $event)" />
+            Imagen automática (desde la portada)
+          </label>
+        </div>
+      }
+    </section>
+
+    <aside class="ie__preview" aria-label="Vista previa" (click)="closeEditors()">
+      <p class="ie-preview-hint">Haz clic en títulos y textos de las secciones (no en la portada) para editarlos. Toca los colores para ajustarlos.</p>
+
+      @if (editor.palette(); as activePalette) {
+        <div class="ie-preview-colors" (click)="$event.stopPropagation()">
+          @for (c of activePalette.colors; track $index) {
+            <label class="ie-preview-colors__slot" [class.is-open]="editingColorSlot() === $index">
+              <span>{{ colorSlotLabels[$index] }}</span>
+              <input
+                type="color"
+                [ngModel]="c"
+                (ngModelChange)="onPaletteColor($index, $event)"
+                (focus)="openColorSlot($index)"
+                [attr.aria-label]="'Editar color ' + colorSlotLabels[$index]"
+              />
+              <i [style.background]="c"></i>
+            </label>
+          }
+        </div>
+      }
+
+      <div class="ie-device" [class.is-desktop]="!isMobileView()">
+        <!-- Viewport fijo; el documento interno sí hace scroll -->
+        <div
+          class="ie-device__viewport"
+          #previewViewport
+          [ngStyle]="inviteTheme()"
+          tabindex="0"
+          aria-label="Desplaza para ver toda la invitación"
+        >
+          <article class="ie-invite" [attr.data-cover]="editor.state().coverTemplateId">
+            <header
+              class="ie-invite__cover ie-reveal"
+              [class.has-lines]="editor.state().showLines"
+              [ngStyle]="coverMediaStyle()"
+            >
+              @if (editor.state().backgroundImageStatus === 'uploading' || editor.state().backgroundImageStatus === 'processing') {
+                <div class="ie-device__spinner" aria-live="polite">Cargando imagen…</div>
+              }
+
+              <!-- Portada: textos posicionables; datos vienen de inputs del panel -->
+              <div class="ie-invite__cover-stage" [attr.data-font]="editor.state().typography">
+                @if (editor.state().coverTemplateId === 'iniciales') {
+                  <p class="ie-invite__initial ie-invite__pos" [ngStyle]="coverTextStyle('title')">
+                    {{ (editor.state().name || 'T').trim().charAt(0).toUpperCase() }}
+                  </p>
+                }
+                @if (editor.state().coverTemplateId === 'fecha') {
+                  <p class="ie-invite__date-xl ie-invite__pos" [ngStyle]="coverTextStyle('date')">
+                    {{ editor.previewDateLabel() || '00.00.0000' }}
+                  </p>
+                } @else {
+                  <p class="ie-invite__date ie-invite__pos" [ngStyle]="coverTextStyle('date')">
+                    {{ editor.previewDateLabel() || '00.00.0000' }}
+                  </p>
+                }
+                @if (editor.state().coverTemplateId !== 'iniciales') {
+                  <h3 class="ie-invite__name ie-invite__pos" [ngStyle]="coverTextStyle('title', true)">
+                    {{ editor.state().name || 'Tu evento' }}
+                  </h3>
+                }
+                <p class="ie-invite__sub ie-invite__pos" [ngStyle]="coverTextStyle('event')">{{ eventSubtitle() }}</p>
+                @if (editor.state().startTime) {
+                  <p class="ie-invite__time ie-invite__pos" [ngStyle]="coverTextStyle('time')">{{ editor.state().startTime }} h</p>
+                }
+              </div>
+            </header>
+
+            @for (section of enabledSections(); track section.id) {
+              <section class="ie-invite__block ie-reveal" [attr.data-section]="section.id">
+                @switch (section.id) {
+                  @case ('countdown') {
+                    <h4
+                      class="ie-edit"
+                      contenteditable="true"
+                      data-copy-key="countdownTitle"
+                      [class.is-editing]="editingCopyKey() === 'countdownTitle'"
+                      (click)="startEditCopy('countdownTitle', $event)"
+                      (blur)="commitCopy('countdownTitle', $event)"
+                      (keydown)="onCopyKeydown('countdownTitle', $event)"
+                    >{{ copy().countdownTitle }}</h4>
+                    <p class="ie-invite__block-lead">{{ eventSubtitle() }}</p>
+                    <div class="ie-countdown">
+                      <div><strong>{{ countdown().days }}</strong><span>Días</span></div>
+                      <div><strong>{{ countdown().hours }}</strong><span>Horas</span></div>
+                      <div><strong>{{ countdown().minutes }}</strong><span>Min</span></div>
+                      <div><strong>{{ countdown().seconds }}</strong><span>Seg</span></div>
+                    </div>
+                  }
+                  @case ('details') {
+                    <h4
+                      class="ie-edit"
+                      contenteditable="true"
+                      data-copy-key="ceremonyTitle"
+                      [class.is-editing]="editingCopyKey() === 'ceremonyTitle'"
+                      (click)="startEditCopy('ceremonyTitle', $event)"
+                      (blur)="commitCopy('ceremonyTitle', $event)"
+                      (keydown)="onCopyKeydown('ceremonyTitle', $event)"
+                    >{{ copy().ceremonyTitle }}</h4>
+                    <p
+                      class="ie-invite__place ie-edit"
+                      contenteditable="true"
+                      data-copy-key="ceremonyPlace"
+                      [class.is-editing]="editingCopyKey() === 'ceremonyPlace'"
+                      (click)="startEditCopy('ceremonyPlace', $event)"
+                      (blur)="commitCopy('ceremonyPlace', $event)"
+                      (keydown)="onCopyKeydown('ceremonyPlace', $event)"
+                    >{{ copy().ceremonyPlace }}</p>
+                    <p
+                      class="ie-invite__addr ie-edit"
+                      contenteditable="true"
+                      data-copy-key="ceremonyAddr"
+                      [class.is-editing]="editingCopyKey() === 'ceremonyAddr'"
+                      (click)="startEditCopy('ceremonyAddr', $event)"
+                      (blur)="commitCopy('ceremonyAddr', $event)"
+                      (keydown)="onCopyKeydown('ceremonyAddr', $event)"
+                    >{{ copy().ceremonyAddr }}</p>
+                    <a
+                      class="ie-invite__link ie-invite__cta-link"
+                      href="#"
+                      (click)="openMaps('ceremony', $event)"
+                      [class.is-missing]="!mapsUrl('ceremony')"
+                    >{{ copy().ceremonyLink }}</a>
+                    <h4
+                      class="ie-invite__spaced ie-edit"
+                      contenteditable="true"
+                      data-copy-key="partyTitle"
+                      [class.is-editing]="editingCopyKey() === 'partyTitle'"
+                      (click)="startEditCopy('partyTitle', $event)"
+                      (blur)="commitCopy('partyTitle', $event)"
+                      (keydown)="onCopyKeydown('partyTitle', $event)"
+                    >{{ copy().partyTitle }}</h4>
+                    <p
+                      class="ie-invite__place ie-edit"
+                      contenteditable="true"
+                      data-copy-key="partyPlace"
+                      [class.is-editing]="editingCopyKey() === 'partyPlace'"
+                      (click)="startEditCopy('partyPlace', $event)"
+                      (blur)="commitCopy('partyPlace', $event)"
+                      (keydown)="onCopyKeydown('partyPlace', $event)"
+                    >{{ copy().partyPlace }}</p>
+                    <p
+                      class="ie-invite__addr ie-edit"
+                      contenteditable="true"
+                      data-copy-key="partyAddr"
+                      [class.is-editing]="editingCopyKey() === 'partyAddr'"
+                      (click)="startEditCopy('partyAddr', $event)"
+                      (blur)="commitCopy('partyAddr', $event)"
+                      (keydown)="onCopyKeydown('partyAddr', $event)"
+                    >{{ copy().partyAddr }}</p>
+                    <a
+                      class="ie-invite__link ie-invite__cta-link"
+                      href="#"
+                      (click)="openMaps('party', $event)"
+                      [class.is-missing]="!mapsUrl('party')"
+                    >{{ copy().partyLink }}</a>
+                  }
+                  @case ('info') {
+                    <h4
+                      class="ie-edit"
+                      contenteditable="true"
+                      data-copy-key="infoTitle"
+                      [class.is-editing]="editingCopyKey() === 'infoTitle'"
+                      (click)="startEditCopy('infoTitle', $event)"
+                      (blur)="commitCopy('infoTitle', $event)"
+                      (keydown)="onCopyKeydown('infoTitle', $event)"
+                    >{{ copy().infoTitle }}</h4>
+                    <div class="ie-card">
+                      <strong
+                        class="ie-edit"
+                        contenteditable="true"
+                        data-copy-key="giftsTitle"
+                        [class.is-editing]="editingCopyKey() === 'giftsTitle'"
+                        (click)="startEditCopy('giftsTitle', $event)"
+                        (blur)="commitCopy('giftsTitle', $event)"
+                        (keydown)="onCopyKeydown('giftsTitle', $event)"
+                      >{{ copy().giftsTitle }}</strong>
+                      <p
+                        class="ie-edit"
+                        contenteditable="true"
+                        data-copy-key="giftsBody"
+                        [class.is-editing]="editingCopyKey() === 'giftsBody'"
+                        (click)="startEditCopy('giftsBody', $event)"
+                        (blur)="commitCopy('giftsBody', $event)"
+                        (keydown)="onCopyKeydown('giftsBody', $event)"
+                      >{{ copy().giftsBody }}</p>
+                    </div>
+                    <div class="ie-card">
+                      <strong
+                        class="ie-edit"
+                        contenteditable="true"
+                        data-copy-key="dressTitle"
+                        [class.is-editing]="editingCopyKey() === 'dressTitle'"
+                        (click)="startEditCopy('dressTitle', $event)"
+                        (blur)="commitCopy('dressTitle', $event)"
+                        (keydown)="onCopyKeydown('dressTitle', $event)"
+                      >{{ copy().dressTitle }}</strong>
+                      <p
+                        class="ie-edit"
+                        contenteditable="true"
+                        data-copy-key="dressBody"
+                        [class.is-editing]="editingCopyKey() === 'dressBody'"
+                        (click)="startEditCopy('dressBody', $event)"
+                        (blur)="commitCopy('dressBody', $event)"
+                        (keydown)="onCopyKeydown('dressBody', $event)"
+                      >{{ copy().dressBody }}</p>
+                    </div>
+                  }
+                  @case ('rsvp') {
+                    <h4
+                      class="ie-edit"
+                      contenteditable="true"
+                      data-copy-key="rsvpTitle"
+                      [class.is-editing]="editingCopyKey() === 'rsvpTitle'"
+                      (click)="startEditCopy('rsvpTitle', $event)"
+                      (blur)="commitCopy('rsvpTitle', $event)"
+                      (keydown)="onCopyKeydown('rsvpTitle', $event)"
+                    >{{ copy().rsvpTitle }}</h4>
+                    <p
+                      class="ie-invite__block-lead ie-edit"
+                      contenteditable="true"
+                      data-copy-key="rsvpLead"
+                      [class.is-editing]="editingCopyKey() === 'rsvpLead'"
+                      (click)="startEditCopy('rsvpLead', $event)"
+                      (blur)="commitCopy('rsvpLead', $event)"
+                      (keydown)="onCopyKeydown('rsvpLead', $event)"
+                    >{{ copy().rsvpLead }}</p>
+                    <button
+                      type="button"
+                      class="ie-invite__cta ie-edit"
+                      contenteditable="true"
+                      data-copy-key="rsvpCta"
+                      [class.is-editing]="editingCopyKey() === 'rsvpCta'"
+                      (click)="startEditCopy('rsvpCta', $event)"
+                      (blur)="commitCopy('rsvpCta', $event)"
+                      (keydown)="onCopyKeydown('rsvpCta', $event)"
+                    >{{ copy().rsvpCta }}</button>
+                  }
+                  @case ('gallery') {
+                    <h4
+                      class="ie-edit"
+                      contenteditable="true"
+                      data-copy-key="galleryTitle"
+                      [class.is-editing]="editingCopyKey() === 'galleryTitle'"
+                      (click)="startEditCopy('galleryTitle', $event)"
+                      (blur)="commitCopy('galleryTitle', $event)"
+                      (keydown)="onCopyKeydown('galleryTitle', $event)"
+                    >{{ copy().galleryTitle }}</h4>
+                    @if (editor.state().galleryImages.length) {
+                      <div class="ie-carousel" (click)="$event.stopPropagation()">
+                        <img
+                          class="ie-carousel__img"
+                          [src]="editor.state().galleryImages[galleryIndex()]"
+                          alt="Foto de galería"
+                        />
+                        @if (editor.state().galleryImages.length > 1) {
+                          <button type="button" class="ie-carousel__nav is-prev" (click)="galleryPrev()" aria-label="Anterior">‹</button>
+                          <button type="button" class="ie-carousel__nav is-next" (click)="galleryNext()" aria-label="Siguiente">›</button>
+                          <div class="ie-carousel__dots">
+                            @for (img of editor.state().galleryImages; track $index) {
+                              <button
+                                type="button"
+                                [class.is-active]="galleryIndex() === $index"
+                                (click)="galleryIndex.set($index)"
+                                [attr.aria-label]="'Foto ' + ($index + 1)"
+                              ></button>
+                            }
+                          </div>
+                        }
+                      </div>
+                    } @else {
+                      <div class="ie-gallery-grid" aria-hidden="true">
+                        <span></span><span></span><span></span>
+                      </div>
+                      <p class="ie-invite__block-lead">Sube fotos en Contenido para el carrusel.</p>
+                    }
+                  }
+                  @case ('tips') {
+                    <h4
+                      class="ie-edit"
+                      contenteditable="true"
+                      data-copy-key="tipsTitle"
+                      [class.is-editing]="editingCopyKey() === 'tipsTitle'"
+                      (click)="startEditCopy('tipsTitle', $event)"
+                      (blur)="commitCopy('tipsTitle', $event)"
+                      (keydown)="onCopyKeydown('tipsTitle', $event)"
+                    >{{ copy().tipsTitle }}</h4>
+                    <p
+                      class="ie-invite__block-lead ie-edit"
+                      contenteditable="true"
+                      data-copy-key="tipsLead"
+                      [class.is-editing]="editingCopyKey() === 'tipsLead'"
+                      (click)="startEditCopy('tipsLead', $event)"
+                      (blur)="commitCopy('tipsLead', $event)"
+                      (keydown)="onCopyKeydown('tipsLead', $event)"
+                    >{{ copy().tipsLead }}</p>
+                  }
+                  @case ('itinerary') {
+                    <h4
+                      class="ie-edit"
+                      contenteditable="true"
+                      data-copy-key="itineraryTitle"
+                      [class.is-editing]="editingCopyKey() === 'itineraryTitle'"
+                      (click)="startEditCopy('itineraryTitle', $event)"
+                      (blur)="commitCopy('itineraryTitle', $event)"
+                      (keydown)="onCopyKeydown('itineraryTitle', $event)"
+                    >{{ copy().itineraryTitle }}</h4>
+                    <p class="ie-invite__when">{{ formatWeekday() }}</p>
+                    <p class="ie-invite__time">{{ editor.state().startTime || '17:30' }} HS</p>
+                  }
+                }
+              </section>
+            }
+
+            <footer class="ie-invite__foot ie-reveal">
+              <p>Invitación digital · Héctor Navarro Rico</p>
+              <p class="ie-invite__foot-tag">Marca · Estrategia · Ventas · Energía</p>
+            </footer>
+          </article>
+        </div>
+      </div>
+
+      <div class="ie-preview-bar">
+        <div class="ie-view-toggle" role="group" aria-label="Tipo de vista">
+          <button type="button" [class.is-active]="!isMobileView()" (click)="isMobileView.set(false)" aria-label="Vista escritorio">🖥</button>
+          <button type="button" [class.is-active]="isMobileView()" (click)="isMobileView.set(true)" aria-label="Vista móvil">📱</button>
+        </div>
+        <div class="ie-publish-wrap">
+          @if (publishError()) {
+            <p class="ie-error">{{ publishError() }}</p>
+          }
+          @if (publishUrl()) {
+            <p class="ie__hint">Publicada: <a [href]="publishUrl()" target="_blank" rel="noopener">{{ publishUrl() }}</a></p>
+          }
+          <button
+            type="button"
+            class="ie-publish"
+            (click)="publishInvitation()"
+            [disabled]="publishing()"
+          >
+            {{ publishing() ? 'Publicando…' : 'Publicar invitación' }}
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
