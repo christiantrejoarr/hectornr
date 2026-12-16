@@ -1,22 +1,23 @@
+import { NgComponentOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import {
   Component,
   ElementRef,
   OnDestroy,
+  Type,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RevealDirective } from '../../shared/directives/reveal.directive';
-import { InvitationEditorComponent } from '../invitation-editor/invitation-editor.component';
 
 type BoardStep = 'account' | 'editor';
 
 @Component({
   selector: 'app-local-business',
   standalone: true,
-  imports: [RevealDirective, FormsModule, InvitationEditorComponent],
+  imports: [RevealDirective, FormsModule, NgComponentOutlet],
   templateUrl: './local-business.component.html',
 })
 export class LocalBusinessComponent implements OnDestroy {
@@ -31,6 +32,8 @@ export class LocalBusinessComponent implements OnDestroy {
   readonly submitting = signal(false);
   readonly error = signal('');
   readonly invitationId = signal<string | null>(null);
+  readonly editorCmp = signal<Type<unknown> | null>(null);
+  readonly editorInputs = signal<Record<string, unknown>>({});
 
   name = '';
   email = '';
@@ -132,9 +135,22 @@ export class LocalBusinessComponent implements OnDestroy {
   }
 
   private goEditor(): void {
+    this.editorInputs.set({
+      seedName: this.name,
+      invitationId: this.invitationId(),
+    });
+    void this.loadEditor();
     this.step.set('editor');
     this.lockPageScroll();
     this.scrollBoard();
+  }
+
+  private async loadEditor(): Promise<void> {
+    if (this.editorCmp()) return;
+    const { InvitationEditorComponent } = await import(
+      '../invitation-editor/invitation-editor.component'
+    );
+    this.editorCmp.set(InvitationEditorComponent);
   }
 
   private persistLocal(name: string, email: string): void {
