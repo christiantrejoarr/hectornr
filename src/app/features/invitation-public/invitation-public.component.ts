@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   COLOR_PALETTES,
@@ -20,7 +21,6 @@ import {
 } from '../../core/models/invitation-editor.model';
 import {
   ExportBusy,
-  ExportViewport,
   InvitationExportService,
 } from '../../core/services/invitation-export.service';
 import { InvitationPublishService } from '../../core/services/invitation-publish.service';
@@ -44,7 +44,6 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
   readonly galleryIndex = signal(0);
   readonly busy = signal<ExportBusy>(null);
   readonly toast = signal('');
-  readonly exportViewport = signal<ExportViewport | 'all'>('mobile');
 
   private revealObserver?: IntersectionObserver;
   private toastTimer?: ReturnType<typeof setTimeout>;
@@ -143,9 +142,13 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
         this.loading.set(false);
         queueMicrotask(() => this.setupReveal());
       },
-      error: () => {
+      error: (err: HttpErrorResponse) => {
         this.loading.set(false);
-        this.error.set('No encontramos esta invitación publicada.');
+        this.error.set(
+          err.status === 0 || err.status >= 500
+            ? 'No se pudo leer la invitación. El id de la dirección está bien; el publicador no respondió.'
+            : 'No hay una invitación publicada con este id.',
+        );
       },
     });
   }
@@ -173,21 +176,13 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
     }
   }
 
-  setExportViewport(vp: ExportViewport | 'all'): void {
-    this.exportViewport.set(vp);
-  }
-
   async downloadPdf(): Promise<void> {
     const frame = this.viewport()?.nativeElement;
     if (!frame || this.busy()) return;
     this.busy.set('pdf');
     try {
-      await this.exportApi.downloadPdf(frame, this.fileBase(), this.exportViewport());
-      this.flash(
-        this.exportViewport() === 'all'
-          ? 'PDF móvil, tablet y desktop listos.'
-          : 'PDF descargado (invitación completa).',
-      );
+      await this.exportApi.downloadPdf(frame, this.fileBase());
+      this.flash('PDF en tamaño carta listo.');
     } catch {
       this.flash('No se pudo generar el PDF.');
     } finally {
@@ -196,7 +191,7 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
     }
   }
 
-  private publicUrl(): string {
+  publicUrl(): string {
     return this.exportApi.publicSiteUrl(this.slug || this.state().slug || 'invitacion');
   }
 
@@ -277,7 +272,7 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
           entry.target.classList.toggle('is-in', entry.isIntersecting);
         });
       },
-      { root, threshold: 0.2 },
+      { root: null, threshold: 0.18 },
     );
     blocks.forEach((el) => this.revealObserver?.observe(el));
   }

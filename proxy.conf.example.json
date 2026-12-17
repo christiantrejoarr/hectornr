@@ -1,17 +1,12 @@
 {
   "/api/images": {
-    "target": "http://127.0.0.1:3336",
-    "secure": false,
+    "target": "https://linkcard-publish.hectornr.workers.dev",
+    "secure": true,
     "changeOrigin": true
   },
-  "/api/invitations/publish": {
-    "target": "http://127.0.0.1:3335",
-    "secure": false,
-    "changeOrigin": true
-  },
-  "/api/invitations/public": {
-    "target": "http://127.0.0.1:3335",
-    "secure": false,
+  "/api/invitations": {
+    "target": "https://linkcard-publish.hectornr.workers.dev",
+    "secure": true,
     "changeOrigin": true
   },
   "/api": {
