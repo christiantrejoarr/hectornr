@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { toPng } from 'html-to-image';
 import { jsPDF } from 'jspdf';
+import { environment } from '../../../environments/environment';
 
 export type ExportBusy = 'png' | 'pdf' | 'video' | null;
 export type ExportViewport = 'mobile' | 'tablet' | 'desktop';
@@ -17,12 +18,11 @@ export const EXPORT_VIEWPORTS: Record<
 /** Hoja carta: 8.5 × 11 in. */
 const LETTER_MM = { width: 215.9, height: 279.4, margin: 8 };
 
-const PUBLIC_SITE = 'https://hectornr.netlify.app';
-
 @Injectable({ providedIn: 'root' })
 export class InvitationExportService {
   publicSiteUrl(slug: string): string {
-    return `${PUBLIC_SITE}/i/${encodeURIComponent(slug)}`;
+    const site = environment.publicSiteUrl.replace(/\/$/, '');
+    return `${site}/i/${encodeURIComponent(slug)}`;
   }
 
   async shareLink(url: string, title = 'Mi invitación digital'): Promise<'shared' | 'copied'> {

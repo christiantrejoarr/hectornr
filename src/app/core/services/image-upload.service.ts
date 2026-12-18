@@ -1,6 +1,7 @@
 import { HttpClient, HttpEventType } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, filter, map, of, switchMap, throwError } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
 export interface PresignResponse {
   uploadUrl: string;
@@ -20,6 +21,7 @@ export interface UploadResult {
 @Injectable({ providedIn: 'root' })
 export class ImageUploadService {
   private readonly http = inject(HttpClient);
+  private readonly api = environment.apiBaseUrl.replace(/\/$/, '');
 
   /**
    * 1) POST /api/images/presigned-url
@@ -33,7 +35,7 @@ export class ImageUploadService {
       size: file.size,
     };
 
-    return this.http.post<PresignResponse>('/api/images/presigned-url', body).pipe(
+    return this.http.post<PresignResponse>(`${this.api}/api/images/presigned-url`, body).pipe(
       catchError(() => of(this.localMockPresign(file))),
       switchMap((presign) => {
         if (presign.mock) {
@@ -71,7 +73,6 @@ export class ImageUploadService {
                   done: false,
                 } satisfies UploadResult;
               }
-              // Metadatos JSON al API (sin reenviar el binario).
               this.registerMetadata({ ...presign, publicUrl }, file);
               return {
                 publicUrl,
@@ -86,10 +87,9 @@ export class ImageUploadService {
     );
   }
 
-  /** Persiste referencia R2 en el microservicio (solo strings). */
   private registerMetadata(presign: PresignResponse, file: File): void {
     this.http
-      .post('/api/images/metadata', {
+      .post(`${this.api}/api/images/metadata`, {
         key: presign.key,
         publicUrl: presign.publicUrl,
         contentType: file.type || 'application/octet-stream',
@@ -99,8 +99,8 @@ export class ImageUploadService {
   }
 
   /**
-   * Netlify rechaza PUT en /api (405). Si el publicador devolvió el dominio
-   * del sitio, la subida se manda al Worker de Cloudflare.
+   * Netlify rechaza PUT en /api (405). Si llegó una URL del sitio,
+   * la subida se manda al Worker de Cloudflare.
    */
   private resolveUploadUrl(url: string): string {
     return this.rewriteNetlifyApi(url);
