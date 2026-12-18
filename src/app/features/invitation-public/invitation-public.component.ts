@@ -133,16 +133,29 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
       return;
     }
 
+    // Si acabamos de publicar, pintar al instante con el estado local.
+    const boot = this.readBootState(slug);
+    if (boot) {
+      this.state.set(boot);
+      this.loading.set(false);
+      void this.warmCover(boot.backgroundImageUrl);
+      queueMicrotask(() => this.setupReveal());
+    }
+
     this.publishApi.getPublic(slug).subscribe({
       next: (res) => {
-        this.state.set({
+        const next = {
           ...createInitialInvitationState(),
           ...res.state,
-        });
+        };
+        void this.warmCover(next.backgroundImageUrl);
+        this.state.set(next);
         this.loading.set(false);
+        this.clearBootState(slug);
         queueMicrotask(() => this.setupReveal());
       },
       error: (err: HttpErrorResponse) => {
+        if (boot) return;
         this.loading.set(false);
         this.error.set(
           err.status === 0 || err.status >= 500
@@ -263,8 +276,9 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
     const root = this.viewport()?.nativeElement;
     if (!root || this.loading()) return;
 
+    // La portada ya está visible; solo animamos secciones al scrollear.
     const blocks = root.querySelectorAll<HTMLElement>(
-      '.ie-invite__block, .ie-invite__cover, .ie-invite__foot',
+      '.ie-invite__block, .ie-invite__foot',
     );
     this.revealObserver = new IntersectionObserver(
       (entries) => {
@@ -275,5 +289,58 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
       { root: null, threshold: 0.18 },
     );
     blocks.forEach((el) => this.revealObserver?.observe(el));
+  }
+
+  /** Precarga la foto de portada para que aparezca con la tarjeta, no después. */
+  private warmCover(url: string | null | undefined): Promise<void> {
+    if (!url || url.startsWith('data:')) return Promise.resolve();
+    this.injectPreload(url);
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.decoding = 'async';
+      (img as HTMLImageElement & { fetchPriority?: string }).fetchPriority = 'high';
+      img.onload = () => resolve();
+      img.onerror = () => resolve();
+      img.src = url;
+    });
+  }
+
+  private injectPreload(url: string): void {
+    if (typeof document === 'undefined') return;
+    const exists = Array.from(document.querySelectorAll('link[data-hnr-cover]')).some(
+      (node) => (node as HTMLLinkElement).href === url || node.getAttribute('href') === url,
+    );
+    if (exists) return;
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'image';
+    link.href = url;
+    link.setAttribute('data-hnr-cover', '1');
+    document.head.appendChild(link);
+  }
+
+  private bootKey(slug: string): string {
+    return `hnr-invite-boot:${slug}`;
+  }
+
+  private readBootState(slug: string): InvitationState | null {
+    try {
+      const raw = sessionStorage.getItem(this.bootKey(slug));
+      if (!raw) return null;
+      return {
+        ...createInitialInvitationState(),
+        ...(JSON.parse(raw) as Partial<InvitationState>),
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  private clearBootState(slug: string): void {
+    try {
+      sessionStorage.removeItem(this.bootKey(slug));
+    } catch {
+      /* ignore */
+    }
   }
 }

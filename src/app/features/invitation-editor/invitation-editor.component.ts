@@ -472,6 +472,14 @@ export class InvitationEditorComponent implements OnInit, AfterViewInit, OnDestr
         this.publishing.set(false);
         this.publishUrl.set(res.publicUrl);
         this.editor.patch({ slug: res.slug });
+        try {
+          sessionStorage.setItem(
+            `hnr-invite-boot:${res.slug}`,
+            JSON.stringify(this.editor.toJSON()),
+          );
+        } catch {
+          /* ignore */
+        }
         document.documentElement.classList.remove('tv-board-scroll-lock');
         document.body.classList.remove('tv-board-scroll-lock');
         void this.router.navigateByUrl(`/i/${res.slug}`);
