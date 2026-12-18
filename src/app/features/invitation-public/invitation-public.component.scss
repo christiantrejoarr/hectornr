@@ -6,9 +6,6 @@
 
 .ip {
   min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
 }
 
 .ip__status {
@@ -18,64 +15,32 @@
 }
 
 .ip__shell {
-  width: min(100%, 26rem);
-  display: grid;
-  gap: .75rem;
-  justify-items: stretch;
-}
-
-@media (min-width: 768px) {
-  .ip__shell {
-    width: min(100%, 42rem);
-  }
-}
-
-@media (min-width: 1100px) {
-  .ip {
-    padding: 1.5rem 2rem 2rem;
-  }
-  .ip__shell {
-    width: min(100%, 56rem);
-  }
+  width: 100%;
 }
 
 .ip__actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: .45rem;
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .5rem;
+  padding: .7rem 1.25rem;
+  background: rgba(15, 20, 28, .92);
+  border-bottom: 1px solid #2a3544;
+  backdrop-filter: blur(10px);
 }
 
-.ip__vp {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: .35rem;
-  padding: .2rem;
-  border-radius: .75rem;
-  background: #121820;
-  border: 1px solid #2a3544;
-}
-
-.ip__vp-btn {
-  border: 0;
-  border-radius: .55rem;
-  background: transparent;
+.ip__url {
+  margin: 0 auto 0 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: #9eb0c8;
-  font: inherit;
-  font-size: .72rem;
-  font-weight: 600;
-  padding: .45rem .2rem;
-  cursor: pointer;
-
-  &.is-on {
-    background: #1cb0e6;
-    color: #041018;
-  }
-
-  &:disabled {
-    opacity: .55;
-    cursor: wait;
-  }
+  font-size: .78rem;
 }
 
 .ip__btn {
@@ -101,7 +66,6 @@
   }
 
   &--accent {
-    grid-column: 1 / -1;
     background: #1cb0e6;
     border-color: #1cb0e6;
     color: #041018;
@@ -121,31 +85,11 @@
 }
 
 .ip__frame {
-  width: 100%;
-  max-height: min(78dvh, 44rem);
-  overflow-x: hidden;
-  overflow-y: auto;
-  border-radius: 1.5rem;
-  border: 1px solid #2a3544;
+  width: min(100%, 72rem);
+  margin-inline: auto;
+  overflow: visible;
   background: #111;
-  box-shadow: 0 1.5rem 3rem rgba(0, 0, 0, .45);
-  scrollbar-width: thin;
-  scrollbar-color: #1cb0e6 transparent;
   outline: none;
-}
-
-@media (min-width: 768px) {
-  .ip__frame {
-    max-height: min(82dvh, 52rem);
-    border-radius: 1.35rem;
-  }
-}
-
-@media (min-width: 1100px) {
-  .ip__frame {
-    max-height: min(86dvh, 58rem);
-    border-radius: 1.15rem;
-  }
 }
 
 .ie-invite {
@@ -166,7 +110,7 @@
 
 .ie-invite__cover {
   position: relative;
-  min-height: min(88vw, 36rem);
+  min-height: calc(100dvh - 4.25rem);
   overflow: hidden;
   background-repeat: no-repeat;
   &.has-lines::after {
@@ -179,15 +123,28 @@
   }
 }
 
-@media (min-width: 768px) {
-  .ie-invite__cover {
-    min-height: min(70vw, 42rem);
+@media (max-width: 900px) {
+  .ip__actions {
+    padding-inline: .85rem;
+  }
+
+  .ip__url {
+    flex: 1 1 100%;
+    margin: 0;
+  }
+
+  .ip__btn {
+    flex: 1 1 auto;
   }
 }
 
-@media (min-width: 1100px) {
+@media (max-width: 720px) {
   .ie-invite__cover {
-    min-height: min(48vw, 46rem);
+    min-height: calc(100svh - 7rem);
+  }
+
+  .ip__frame {
+    width: 100%;
   }
 }
 

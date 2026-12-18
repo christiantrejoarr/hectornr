@@ -11,8 +11,11 @@ export const EXPORT_VIEWPORTS: Record<
 > = {
   mobile: { label: 'Móvil', width: 390, pageWidth: 390 },
   tablet: { label: 'Tablet', width: 768, pageWidth: 560 },
-  desktop: { label: 'Computadora', width: 1100, pageWidth: 720 },
+  desktop: { label: 'Computadora', width: 1120, pageWidth: 720 },
 };
+
+/** Hoja carta: 8.5 × 11 in. */
+const LETTER_MM = { width: 215.9, height: 279.4, margin: 8 };
 
 const PUBLIC_SITE = 'https://hectornr.netlify.app';
 
@@ -48,17 +51,10 @@ export class InvitationExportService {
     }
   }
 
-  async downloadPdf(
-    frame: HTMLElement,
-    filename: string,
-    viewport: ExportViewport | 'all' = 'mobile',
-  ): Promise<void> {
-    const targets = viewport === 'all' ? (['mobile', 'tablet', 'desktop'] as ExportViewport[]) : [viewport];
-    for (const vp of targets) {
-      const dataUrl = await this.captureFullInvite(frame, vp);
-      await this.writePdf(dataUrl, `${this.safeName(filename)}-${vp}.pdf`, vp);
-      await this.wait(120);
-    }
+  /** PDF de la composición de monitor, paginado en hojas carta. */
+  async downloadPdf(frame: HTMLElement, filename: string): Promise<void> {
+    const dataUrl = await this.captureFullInvite(frame, 'desktop');
+    await this.writeLetterPdf(dataUrl, `${this.safeName(filename)}.pdf`);
   }
 
   /**
@@ -193,40 +189,28 @@ export class InvitationExportService {
     });
   }
 
-  private async writePdf(
-    dataUrl: string,
-    filename: string,
-    viewport: ExportViewport,
-  ): Promise<void> {
+  private async writeLetterPdf(dataUrl: string, filename: string): Promise<void> {
     const img = await this.loadImage(dataUrl);
-    const pageW = EXPORT_VIEWPORTS[viewport].pageWidth;
-    const imgH = (pageW * img.naturalHeight) / img.naturalWidth;
-    const maxPageH = 1400;
+    const { width: pageW, height: pageH, margin } = LETTER_MM;
+    const contentW = pageW - margin * 2;
+    const contentH = pageH - margin * 2;
+    const imgH = (contentW * img.naturalHeight) / Math.max(1, img.naturalWidth);
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
+    const pages = Math.max(1, Math.ceil(imgH / contentH));
+    const alias = 'invite';
 
-    if (imgH <= maxPageH) {
-      const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'px',
-        format: [pageW, Math.max(640, Math.round(imgH))],
-        hotfixes: ['px_scaling'],
-      });
-      pdf.addImage(dataUrl, 'PNG', 0, 0, pageW, imgH);
-      pdf.save(filename);
-      return;
-    }
-
-    // Multipágina: no pierde secciones largas
-    const pdf = new jsPDF({
-      orientation: 'portrait',
-      unit: 'px',
-      format: [pageW, maxPageH],
-      hotfixes: ['px_scaling'],
-    });
-    const pages = Math.ceil(imgH / maxPageH);
     for (let i = 0; i < pages; i++) {
-      if (i > 0) pdf.addPage([pageW, maxPageH], 'portrait');
-      const y = -i * maxPageH;
-      pdf.addImage(dataUrl, 'PNG', 0, y, pageW, imgH);
+      if (i > 0) pdf.addPage();
+      pdf.addImage(
+        dataUrl,
+        'PNG',
+        margin,
+        margin - i * contentH,
+        contentW,
+        imgH,
+        alias,
+        'FAST',
+      );
     }
     pdf.save(filename);
   }

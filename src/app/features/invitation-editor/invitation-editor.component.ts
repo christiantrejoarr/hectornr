@@ -484,7 +484,7 @@ export class InvitationEditorComponent implements OnInit, AfterViewInit, OnDestr
             : err.error?.error || err.error?.message;
         if (err.status === 0) {
           this.publishError.set(
-            'No hay conexión con el publicador. En local tiene que estar publish-service en el puerto 3335.',
+            'No hay conexión con el publicador. Sin esa respuesta no se puede crear el id para compartir.',
           );
           return;
         }

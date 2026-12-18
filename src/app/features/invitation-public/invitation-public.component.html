@@ -9,17 +9,12 @@
   } @else {
     <div class="ip__shell">
       <div class="ip__actions" role="toolbar" aria-label="Compartir y descargar">
+        <p class="ip__url">{{ publicUrl() }}</p>
         <button type="button" class="ip__btn" (click)="shareLink()" [disabled]="!!busy()">
           {{ toast() === 'copied' ? 'Link copiado' : toast() === 'shared' ? 'Compartido' : 'Compartir link' }}
         </button>
-        <div class="ip__vp" role="group" aria-label="Formato del PDF">
-          <button type="button" class="ip__vp-btn" [class.is-on]="exportViewport() === 'mobile'" (click)="setExportViewport('mobile')" [disabled]="!!busy()">Móvil</button>
-          <button type="button" class="ip__vp-btn" [class.is-on]="exportViewport() === 'tablet'" (click)="setExportViewport('tablet')" [disabled]="!!busy()">Tablet</button>
-          <button type="button" class="ip__vp-btn" [class.is-on]="exportViewport() === 'desktop'" (click)="setExportViewport('desktop')" [disabled]="!!busy()">PC</button>
-          <button type="button" class="ip__vp-btn" [class.is-on]="exportViewport() === 'all'" (click)="setExportViewport('all')" [disabled]="!!busy()">Todas</button>
-        </div>
         <button type="button" class="ip__btn ip__btn--accent" (click)="downloadPdf()" [disabled]="!!busy()">
-          {{ busy() === 'pdf' ? 'PDF…' : 'Descargar PDF' }}
+          {{ busy() === 'pdf' ? 'PDF…' : 'Descargar PDF carta' }}
         </button>
       </div>
       @if (toast() && toast() !== 'copied' && toast() !== 'shared') {
