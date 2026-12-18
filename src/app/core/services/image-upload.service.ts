@@ -47,8 +47,10 @@ export class ImageUploadService {
           );
         }
 
+        const uploadUrl = this.resolveUploadUrl(presign.uploadUrl);
+        const publicUrl = this.resolveAssetUrl(presign.publicUrl);
         return this.http
-          .put(presign.uploadUrl, file, {
+          .put(uploadUrl, file, {
             headers: { 'Content-Type': file.type || 'application/octet-stream' },
             reportProgress: true,
             observe: 'events',
@@ -63,16 +65,16 @@ export class ImageUploadService {
                 const total = event.total || file.size || 1;
                 const progress = Math.round((100 * event.loaded) / total);
                 return {
-                  publicUrl: presign.publicUrl,
+                  publicUrl,
                   key: presign.key,
                   progress,
                   done: false,
                 } satisfies UploadResult;
               }
               // Metadatos JSON al API (sin reenviar el binario).
-              this.registerMetadata(presign, file);
+              this.registerMetadata({ ...presign, publicUrl }, file);
               return {
-                publicUrl: presign.publicUrl,
+                publicUrl,
                 key: presign.key,
                 progress: 100,
                 done: true,
@@ -94,6 +96,31 @@ export class ImageUploadService {
         size: file.size,
       })
       .subscribe({ error: () => undefined });
+  }
+
+  /**
+   * Netlify rechaza PUT en /api (405). Si el publicador devolvió el dominio
+   * del sitio, la subida se manda al Worker de Cloudflare.
+   */
+  private resolveUploadUrl(url: string): string {
+    return this.rewriteNetlifyApi(url);
+  }
+
+  private resolveAssetUrl(url: string): string {
+    return this.rewriteNetlifyApi(url);
+  }
+
+  private rewriteNetlifyApi(url: string): string {
+    if (!url) return url;
+    try {
+      const parsed = new URL(url, typeof location !== 'undefined' ? location.origin : undefined);
+      if (parsed.hostname.endsWith('netlify.app') && parsed.pathname.startsWith('/api/')) {
+        return `https://linkcard-publish.hectornr.workers.dev${parsed.pathname}${parsed.search}`;
+      }
+    } catch {
+      /* keep original */
+    }
+    return url;
   }
 
   private localMockPresign(file: File): PresignResponse {
