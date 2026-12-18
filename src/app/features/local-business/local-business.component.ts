@@ -10,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { environment } from '../../../environments/environment';
 import { RevealDirective } from '../../shared/directives/reveal.directive';
 
 type BoardStep = 'account' | 'editor';
@@ -89,8 +90,9 @@ export class LocalBusinessComponent implements OnDestroy {
     }
 
     this.submitting.set(true);
+    const api = environment.apiBaseUrl.replace(/\/$/, '');
     this.http
-      .post<{ invitationId?: string }>('/api/invitations/draft', {
+      .post<{ invitationId?: string }>(`${api}/api/invitations/draft`, {
         email,
         password,
         templateId: 'clara',

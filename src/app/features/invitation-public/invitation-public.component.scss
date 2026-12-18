@@ -113,6 +113,9 @@
   min-height: calc(100dvh - 4.25rem);
   overflow: hidden;
   background-repeat: no-repeat;
+  /* La portada se muestra al instante; no espera la animación de scroll. */
+  opacity: 1;
+  transform: none;
   &.has-lines::after {
     content: '';
     position: absolute;

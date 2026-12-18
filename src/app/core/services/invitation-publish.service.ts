@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { InvitationState } from '../models/invitation-editor.model';
 
 export interface PublishResponse {
@@ -24,9 +25,10 @@ export interface PublicInvitationResponse {
 @Injectable({ providedIn: 'root' })
 export class InvitationPublishService {
   private readonly http = inject(HttpClient);
+  private readonly api = environment.apiBaseUrl.replace(/\/$/, '');
 
   publish(state: InvitationState, invitationId?: string | null): Observable<PublishResponse> {
-    return this.http.post<PublishResponse>('/api/invitations/publish', {
+    return this.http.post<PublishResponse>(`${this.api}/api/invitations/publish`, {
       invitationId: invitationId || undefined,
       slug: state.slug,
       state,
@@ -35,7 +37,7 @@ export class InvitationPublishService {
 
   getPublic(slug: string): Observable<PublicInvitationResponse> {
     return this.http.get<PublicInvitationResponse>(
-      `/api/invitations/public/${encodeURIComponent(slug)}`,
+      `${this.api}/api/invitations/public/${encodeURIComponent(slug)}`,
     );
   }
 }
