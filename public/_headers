@@ -1,0 +1,11 @@
+/index.html
+  Cache-Control: no-store
+
+/
+  Cache-Control: no-store
+
+/i/*
+  Cache-Control: no-store
+
+/admin
+  Cache-Control: no-store

@@ -467,7 +467,9 @@ export class InvitationEditorComponent implements OnInit, AfterViewInit, OnDestr
     this.publishUrl.set('');
     this.saveProgress();
 
-    this.publishApi.publish(this.editor.toJSON(), this.invitationId()).subscribe({
+    this.publishApi
+      .publish(this.editor.toJSON(), this.invitationId(), this.readAltaContact())
+      .subscribe({
       next: (res) => {
         this.publishing.set(false);
         this.publishUrl.set(res.publicUrl);
@@ -538,5 +540,20 @@ export class InvitationEditorComponent implements OnInit, AfterViewInit, OnDestr
       el.classList.remove('is-in');
       this.revealObserver?.observe(el);
     });
+  }
+
+  private readAltaContact(): { email?: string; name?: string; phone?: string } | undefined {
+    try {
+      const raw = sessionStorage.getItem('hnr-tarjeta-alta');
+      if (!raw) return undefined;
+      const data = JSON.parse(raw) as { email?: string; name?: string; phone?: string };
+      return {
+        email: data.email || undefined,
+        name: data.name || undefined,
+        phone: data.phone || undefined,
+      };
+    } catch {
+      return undefined;
+    }
   }
 }

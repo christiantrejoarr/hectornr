@@ -1,0 +1,106 @@
+<section class="admin">
+  @if (!unlocked()) {
+    <form class="admin__login" (submit)="login($event)">
+      <p class="admin__eyebrow">Administración</p>
+      <h1>Registros de tarjetas</h1>
+      <p class="admin__lead">Entra con la clave del panel para ver quién creó una tarjeta virtual.</p>
+      <label>
+        <span>Clave</span>
+        <input type="password" name="password" [(ngModel)]="password" autocomplete="current-password" required />
+      </label>
+      @if (error()) {
+        <p class="admin__error" role="alert">{{ error() }}</p>
+      }
+      <button type="submit" [disabled]="loading()">{{ loading() ? 'Entrando…' : 'Entrar' }}</button>
+    </form>
+  } @else {
+    <header class="admin__head">
+      <div>
+        <p class="admin__eyebrow">Administración</p>
+        <h1>Registros de tarjetas</h1>
+      </div>
+      <div class="admin__head-actions">
+        <button type="button" (click)="refresh()" [disabled]="loading()">Actualizar</button>
+        <button type="button" class="is-ghost" (click)="logout()">Salir</button>
+      </div>
+    </header>
+
+    <div class="admin__stats">
+      <article>
+        <strong>{{ records().length }}</strong>
+        <span>Total</span>
+      </article>
+      <article>
+        <strong>{{ published() }}</strong>
+        <span>Publicadas</span>
+      </article>
+      <article>
+        <strong>{{ drafts() }}</strong>
+        <span>Solo alta</span>
+      </article>
+    </div>
+
+    <div class="admin__filters">
+      <input
+        type="search"
+        [ngModel]="query()"
+        (ngModelChange)="query.set($event)"
+        placeholder="Buscar por nombre, correo, teléfono o id"
+      />
+      <div class="admin__tabs" role="tablist">
+        <button type="button" [class.is-on]="status() === 'all'" (click)="setStatus('all')">Todas</button>
+        <button type="button" [class.is-on]="status() === 'published'" (click)="setStatus('published')">Publicadas</button>
+        <button type="button" [class.is-on]="status() === 'draft'" (click)="setStatus('draft')">Altas</button>
+      </div>
+    </div>
+
+    @if (error()) {
+      <p class="admin__error" role="alert">{{ error() }}</p>
+    }
+
+    <div class="admin__table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Persona</th>
+            <th>Contacto</th>
+            <th>Estado</th>
+            <th>Tarjeta</th>
+            <th>Fecha</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of visible(); track row.id) {
+            <tr>
+              <td>
+                <strong>{{ row.name || 'Sin nombre' }}</strong>
+                <small>{{ row.id }}</small>
+              </td>
+              <td>
+                <span>{{ row.email || 'Sin correo' }}</span>
+                <small>{{ row.phone || 'Sin teléfono' }}</small>
+              </td>
+              <td>
+                <span class="admin__pill" [class.is-live]="row.status === 'published'">
+                  {{ row.status === 'published' ? 'Publicada' : 'Alta' }}
+                </span>
+              </td>
+              <td>
+                @if (row.publicUrl) {
+                  <a [href]="row.publicUrl" target="_blank" rel="noopener noreferrer">{{ row.slug }}</a>
+                } @else {
+                  <span>Sin publicar</span>
+                }
+              </td>
+              <td>{{ (row.publishedAt || row.updatedAt) | date: 'dd/MM/yyyy HH:mm' }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5">No hay registros con ese filtro.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

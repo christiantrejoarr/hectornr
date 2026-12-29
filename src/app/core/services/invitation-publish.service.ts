@@ -27,11 +27,17 @@ export class InvitationPublishService {
   private readonly http = inject(HttpClient);
   private readonly api = environment.apiBaseUrl.replace(/\/$/, '');
 
-  publish(state: InvitationState, invitationId?: string | null): Observable<PublishResponse> {
+  publish(
+    state: InvitationState,
+    invitationId?: string | null,
+    contact?: { email?: string; name?: string; phone?: string },
+  ): Observable<PublishResponse> {
     return this.http.post<PublishResponse>(`${this.api}/api/invitations/publish`, {
       invitationId: invitationId || undefined,
       slug: state.slug,
       state,
+      email: contact?.email || undefined,
+      meta: contact || undefined,
     });
   }
 
