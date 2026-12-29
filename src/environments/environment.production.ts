@@ -2,8 +2,8 @@ export const environment = {
   production: true,
   /**
    * Netlify no tiene /api; publish e imágenes van al Worker.
-   * El enlace compartible sigue en hectornr.netlify.app/i/:id
+   * Enlace compartible: hectornr.pages.dev/i/:id (Netlify sin créditos de build)
    */
   apiBaseUrl: 'https://linkcard-publish.hectornr.workers.dev',
-  publicSiteUrl: 'https://hectornr.netlify.app',
+  publicSiteUrl: 'https://hectornr.pages.dev',
 };

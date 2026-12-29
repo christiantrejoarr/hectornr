@@ -1,10 +1,13 @@
 :host {
   display: block;
+  width: 100%;
   min-height: 100dvh;
   background: #0f141c;
 }
 
-.ip {
+.ip,
+.ip__shell {
+  width: 100%;
   min-height: 100dvh;
 }
 
@@ -12,10 +15,6 @@
   color: #e8eefc;
   text-align: center;
   a { color: #21b7e8; }
-}
-
-.ip__shell {
-  width: 100%;
 }
 
 .ip__actions {
@@ -85,8 +84,9 @@
 }
 
 .ip__frame {
-  width: min(100%, 72rem);
-  margin-inline: auto;
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
   overflow: visible;
   background: #111;
   outline: none;
@@ -144,10 +144,6 @@
 @media (max-width: 720px) {
   .ie-invite__cover {
     min-height: calc(100svh - 7rem);
-  }
-
-  .ip__frame {
-    width: 100%;
   }
 }
 

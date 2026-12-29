@@ -3,8 +3,10 @@ import {
   AfterViewInit,
   Component,
   ElementRef,
+  Injector,
   OnDestroy,
   OnInit,
+  afterNextRender,
   computed,
   inject,
   signal,
@@ -37,6 +39,7 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
   private readonly publishApi = inject(InvitationPublishService);
   private readonly exportApi = inject(InvitationExportService);
   private readonly viewport = viewChild<ElementRef<HTMLElement>>('viewport');
+  private readonly injector = inject(Injector);
 
   readonly loading = signal(true);
   readonly error = signal('');
@@ -139,7 +142,7 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
       this.state.set(boot);
       this.loading.set(false);
       void this.warmCover(boot.backgroundImageUrl);
-      queueMicrotask(() => this.setupReveal());
+      this.scheduleReveal();
     }
 
     this.publishApi.getPublic(slug).subscribe({
@@ -152,7 +155,7 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
         this.state.set(next);
         this.loading.set(false);
         this.clearBootState(slug);
-        queueMicrotask(() => this.setupReveal());
+        this.scheduleReveal();
       },
       error: (err: HttpErrorResponse) => {
         if (boot) return;
@@ -167,7 +170,7 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
   }
 
   ngAfterViewInit(): void {
-    this.setupReveal();
+    this.scheduleReveal();
   }
 
   ngOnDestroy(): void {
@@ -200,7 +203,7 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
       this.flash('No se pudo generar el PDF.');
     } finally {
       this.busy.set(null);
-      queueMicrotask(() => this.setupReveal());
+      this.scheduleReveal();
     }
   }
 
@@ -271,6 +274,10 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
     this.galleryIndex.set((this.galleryIndex() + 1) % len);
   }
 
+  private scheduleReveal(): void {
+    afterNextRender(() => this.setupReveal(), { injector: this.injector });
+  }
+
   private setupReveal(): void {
     this.revealObserver?.disconnect();
     const root = this.viewport()?.nativeElement;
@@ -280,13 +287,17 @@ export class InvitationPublicComponent implements OnInit, AfterViewInit, OnDestr
     const blocks = root.querySelectorAll<HTMLElement>(
       '.ie-invite__block, .ie-invite__foot',
     );
+    if (typeof IntersectionObserver === 'undefined') {
+      blocks.forEach((el) => el.classList.add('is-in'));
+      return;
+    }
     this.revealObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          entry.target.classList.toggle('is-in', entry.isIntersecting);
+          if (entry.isIntersecting) entry.target.classList.add('is-in');
         });
       },
-      { root: null, threshold: 0.18 },
+      { root: null, threshold: 0.01, rootMargin: '0px 0px -8% 0px' },
     );
     blocks.forEach((el) => this.revealObserver?.observe(el));
   }

@@ -16,7 +16,23 @@ export const EXPORT_VIEWPORTS: Record<
 };
 
 /** Hoja carta: 8.5 × 11 in. */
-const LETTER_MM = { width: 215.9, height: 279.4, margin: 8 };
+const LETTER_MM = { width: 215.9, height: 279.4 };
+
+interface PdfLinkBox {
+  href: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+interface InviteCapture {
+  dataUrl: string;
+  width: number;
+  height: number;
+  background: string;
+  links: PdfLinkBox[];
+}
 
 @Injectable({ providedIn: 'root' })
 export class InvitationExportService {
@@ -51,10 +67,10 @@ export class InvitationExportService {
     }
   }
 
-  /** PDF de la composición de monitor, paginado en hojas carta. */
+  /** PDF de la tarjeta tal como se ve en pantalla, a todo el ancho de la hoja carta. */
   async downloadPdf(frame: HTMLElement, filename: string): Promise<void> {
-    const dataUrl = await this.captureFullInvite(frame, 'desktop');
-    await this.writeLetterPdf(dataUrl, `${this.safeName(filename)}.pdf`);
+    const capture = await this.captureLiveInvite(frame);
+    await this.writeLetterPdf(capture, `${this.safeName(filename)}.pdf`);
   }
 
   /**
@@ -189,30 +205,254 @@ export class InvitationExportService {
     });
   }
 
-  private async writeLetterPdf(dataUrl: string, filename: string): Promise<void> {
-    const img = await this.loadImage(dataUrl);
-    const { width: pageW, height: pageH, margin } = LETTER_MM;
-    const contentW = pageW - margin * 2;
-    const contentH = pageH - margin * 2;
-    const imgH = (contentW * img.naturalHeight) / Math.max(1, img.naturalWidth);
+  /** Captura la invitación con el mismo ancho y recorte que tiene en pantalla. */
+  private async captureLiveInvite(frame: HTMLElement): Promise<InviteCapture> {
+    const article = frame.querySelector<HTMLElement>('.ie-invite');
+    if (!article) throw new Error('invite_missing');
+
+    const reveals = Array.from(frame.querySelectorAll<HTMLElement>('.ie-reveal'));
+    reveals.forEach((el) => el.classList.add('is-in'));
+
+    const prev = {
+      maxHeight: frame.style.maxHeight,
+      height: frame.style.height,
+      overflow: frame.style.overflow,
+      scrollTop: frame.scrollTop,
+    };
+    const restoreCover = await this.freezeCover(article);
+
+    frame.scrollTop = 0;
+    frame.style.maxHeight = 'none';
+    frame.style.height = 'auto';
+    frame.style.overflow = 'visible';
+    await this.wait(80);
+
+    const width = Math.max(1, Math.round(article.getBoundingClientRect().width));
+    const height = Math.max(article.scrollHeight, article.offsetHeight);
+    const background =
+      getComputedStyle(article).backgroundColor ||
+      getComputedStyle(frame).backgroundColor ||
+      '#111111';
+    const links = this.collectLinks(article);
+
+    try {
+      const dataUrl = await toPng(article, {
+        width,
+        height,
+        pixelRatio: 2,
+        cacheBust: true,
+        backgroundColor: background,
+        style: {
+          transform: 'none',
+          margin: '0',
+        },
+      });
+      return { dataUrl, width, height, background, links };
+    } finally {
+      restoreCover();
+      frame.style.maxHeight = prev.maxHeight;
+      frame.style.height = prev.height;
+      frame.style.overflow = prev.overflow;
+      frame.scrollTop = prev.scrollTop;
+    }
+  }
+
+  private async writeLetterPdf(capture: InviteCapture, filename: string): Promise<void> {
+    const img = await this.loadImage(capture.dataUrl);
+    const { width: pageW, height: pageH } = LETTER_MM;
+    const imgH = (pageW * img.naturalHeight) / Math.max(1, img.naturalWidth);
     const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
-    const pages = Math.max(1, Math.ceil(imgH / contentH));
+    const pages = Math.max(1, Math.ceil(imgH / pageH));
     const alias = 'invite';
+    const scale = pageW / Math.max(1, capture.width);
+    const [r, g, b] = this.cssColorToRgb(capture.background);
 
     for (let i = 0; i < pages; i++) {
       if (i > 0) pdf.addPage();
-      pdf.addImage(
-        dataUrl,
-        'PNG',
-        margin,
-        margin - i * contentH,
-        contentW,
-        imgH,
-        alias,
-        'FAST',
-      );
+      pdf.setFillColor(r, g, b);
+      pdf.rect(0, 0, pageW, pageH, 'F');
+      pdf.addImage(capture.dataUrl, 'PNG', 0, -i * pageH, pageW, imgH, alias, 'FAST');
+      this.paintPageLinks(pdf, capture.links, scale, i, pageH);
     }
     pdf.save(filename);
+  }
+
+  private collectLinks(article: HTMLElement): PdfLinkBox[] {
+    const root = article.getBoundingClientRect();
+    return Array.from(article.querySelectorAll<HTMLAnchorElement>('a[href]'))
+      .map((anchor) => {
+        const box = anchor.getBoundingClientRect();
+        return {
+          href: anchor.href,
+          x: box.left - root.left,
+          y: box.top - root.top,
+          w: box.width,
+          h: box.height,
+        };
+      })
+      .filter((link) => link.href && link.w > 1 && link.h > 1);
+  }
+
+  private paintPageLinks(
+    pdf: jsPDF,
+    links: PdfLinkBox[],
+    scale: number,
+    pageIndex: number,
+    pageH: number,
+  ): void {
+    const pageTop = pageIndex * pageH;
+    const pageBottom = pageTop + pageH;
+    for (const link of links) {
+      const x = link.x * scale;
+      const y = link.y * scale;
+      const w = link.w * scale;
+      const h = link.h * scale;
+      const top = Math.max(y, pageTop);
+      const bottom = Math.min(y + h, pageBottom);
+      if (bottom - top < 0.8) continue;
+      pdf.link(x, top - pageTop, w, bottom - top, { url: link.href });
+    }
+  }
+
+  /** Pinta la portada en un canvas para que html-to-image no desplace el fondo. */
+  private async freezeCover(article: HTMLElement): Promise<() => void> {
+    const cover = article.querySelector<HTMLElement>('.ie-invite__cover');
+    if (!cover) return () => undefined;
+
+    const prev = cover.getAttribute('style');
+    const cs = getComputedStyle(cover);
+    const imageUrl = this.lastBackgroundUrl(cs.backgroundImage);
+    if (!imageUrl) return () => undefined;
+
+    try {
+      const img = await this.loadCorsImage(imageUrl);
+      const width = Math.max(1, cover.clientWidth);
+      const height = Math.max(1, cover.clientHeight);
+      const canvas = document.createElement('canvas');
+      canvas.width = width * 2;
+      canvas.height = height * 2;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return () => undefined;
+
+      ctx.scale(2, 2);
+      ctx.fillStyle = cs.backgroundColor || '#111111';
+      ctx.fillRect(0, 0, width, height);
+
+      const size = this.lastCssLayer(cs.backgroundSize);
+      const position = this.lastCssLayer(cs.backgroundPosition);
+      const drawn = this.backgroundDrawRect(size, position, width, height, img.naturalWidth, img.naturalHeight);
+      ctx.drawImage(img, drawn.x, drawn.y, drawn.w, drawn.h);
+      this.paintCoverOverlay(ctx, cs.backgroundImage, width, height);
+
+      cover.style.backgroundImage = `url(${canvas.toDataURL('image/png')})`;
+      cover.style.backgroundSize = '100% 100%';
+      cover.style.backgroundPosition = '0 0';
+      cover.style.backgroundRepeat = 'no-repeat';
+    } catch {
+      return () => undefined;
+    }
+
+    return () => {
+      if (prev == null) cover.removeAttribute('style');
+      else cover.setAttribute('style', prev);
+    };
+  }
+
+  private lastBackgroundUrl(backgroundImage: string): string | null {
+    const matches = [...backgroundImage.matchAll(/url\((['"]?)(.*?)\1\)/g)];
+    const raw = matches.at(-1)?.[2]?.trim();
+    return raw || null;
+  }
+
+  private lastCssLayer(value: string): string {
+    const layers = value.split(',').map((part) => part.trim()).filter(Boolean);
+    return layers.at(-1) || value;
+  }
+
+  private backgroundDrawRect(
+    size: string,
+    position: string,
+    boxW: number,
+    boxH: number,
+    natW: number,
+    natH: number,
+  ): { x: number; y: number; w: number; h: number } {
+    const tokens = size.split(/\s+/);
+    const ratio = natH / Math.max(1, natW);
+    let drawW = boxW;
+    let drawH = boxW * ratio;
+
+    if (tokens[0]?.endsWith('%')) {
+      drawW = (parseFloat(tokens[0]) / 100) * boxW;
+      drawH = tokens[1] && tokens[1] !== 'auto' && tokens[1].endsWith('%')
+        ? (parseFloat(tokens[1]) / 100) * boxH
+        : drawW * ratio;
+    } else if (tokens[0] === 'cover' || tokens[0] === 'contain') {
+      const scale = tokens[0] === 'cover'
+        ? Math.max(boxW / natW, boxH / natH)
+        : Math.min(boxW / natW, boxH / natH);
+      drawW = natW * scale;
+      drawH = natH * scale;
+    }
+
+    const [posX, posY] = this.parseBackgroundPosition(position);
+    return {
+      x: (boxW - drawW) * posX,
+      y: (boxH - drawH) * posY,
+      w: drawW,
+      h: drawH,
+    };
+  }
+
+  private parseBackgroundPosition(position: string): [number, number] {
+    const tokens = position.split(/\s+/);
+    const toRatio = (token: string | undefined, fallback: number) => {
+      if (!token) return fallback;
+      if (token.endsWith('%')) return parseFloat(token) / 100;
+      if (token === 'left' || token === 'top') return 0;
+      if (token === 'center') return 0.5;
+      if (token === 'right' || token === 'bottom') return 1;
+      return fallback;
+    };
+    return [toRatio(tokens[0], 0.5), toRatio(tokens[1], 0.5)];
+  }
+
+  private paintCoverOverlay(
+    ctx: CanvasRenderingContext2D,
+    backgroundImage: string,
+    width: number,
+    height: number,
+  ): void {
+    const stops = [...backgroundImage.matchAll(/rgba?\(([^)]+)\)/g)].map((match) => match[1]);
+    if (!stops.length) return;
+    const gradient = ctx.createLinearGradient(0, 0, 0, height);
+    stops.forEach((stop, index) => {
+      gradient.addColorStop(stops.length === 1 ? 0 : index / (stops.length - 1), `rgba(${stop})`);
+    });
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  private cssColorToRgb(color: string): [number, number, number] {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1;
+    canvas.height = 1;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return [17, 17, 17];
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+    return [r, g, b];
+  }
+
+  private loadCorsImage(src: string): Promise<HTMLImageElement> {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('image_load_failed'));
+      img.src = src;
+    });
   }
 
   private async withViewport<T>(

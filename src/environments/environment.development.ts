@@ -5,5 +5,5 @@ export const environment = {
    * para publicar o leer la tarjeta.
    */
   apiBaseUrl: 'https://linkcard-publish.hectornr.workers.dev',
-  publicSiteUrl: 'https://hectornr.netlify.app',
+  publicSiteUrl: 'https://hectornr.pages.dev',
 };
